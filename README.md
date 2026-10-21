@@ -116,6 +116,8 @@ Choose your import source:
 - **From Json**: Drag your `project.json` file into the "Project Json File" field.
 - **From Web**: Enter your **API Key** and **Project Hash**. Optionally enable **Download Media** to download the project's images and audio.
 
+If you show the text with TextMeshPro or UI Toolkit, set **Rich Text Target** to **TextMeshPro / UI Toolkit** to keep underline and strikethrough. See [Rich Text Target](#rich-text-target).
+
 ### Where the API Key Is Saved
 
 The API key is not saved in the project asset, so it isn't committed to version control or included in your builds. The **API Key** field saves it in `UserSettings/ArcweaveSettings.json` in your Unity project folder, as plain text. It belongs to that copy of the project: each developer enters their own key in their own copy, and every project asset in the Unity project uses it. Anyone who can read your project folder can read the key, so keep the folder private on shared machines. Unity's `.gitignore` template already excludes the `UserSettings` folder. If your project doesn't use it, add `/UserSettings/` to your `.gitignore` (or your version control's ignore list).
@@ -150,6 +152,19 @@ Each file is named after its Arcweave asset, directly in the media folder. Arcwe
 - Media is only downloaded in the Unity Editor, including when `ArcweavePlayer` imports the project on Play. Reimporting in a built player keeps the media downloaded in the editor for the assets the project still uses.
 
 Leave **Download Media** disabled to provide images and audio yourself in a `Resources` folder, as described below. Disabling it later doesn't delete downloaded files, but the next import no longer uses them.
+
+### Rich Text Target
+
+Arcweave's rich text is converted to Unity rich text tags. **Rich Text Target** sets which text component the project's text is shown in, since they support different tags:
+
+| Rich Text Target | For | Bold & italic | Underline & strikethrough |
+|------------------|-----|---------------|---------------------------|
+| **Legacy Text (uGUI Text, IMGUI)** (default) | uGUI `Text`, as in the demo, and IMGUI | `<b>`, `<i>` | Shown as plain text |
+| **TextMeshPro / UI Toolkit** | TextMeshPro and UI Toolkit | `<b>`, `<i>` | `<u>`, `<s>` |
+
+It applies to `Element.RuntimeContent`, `Connection.RuntimeLabel`, `Path.text` and rich text `Attribute.data`. You don't need to import the project again after changing it. From code, set `aw.RichTextTarget = RichTextTarget.TextMeshPro` (in `Arcweave.Interpreter`). The Project Viewer always uses legacy text.
+
+With **TextMeshPro / UI Toolkit**, a `<` typed in Arcweave is wrapped in `<noparse>` so it is shown as text, eg. a writer typing `<u>` sees `<u>`, not underlined text. Legacy Text has no way to escape `<`, so text the writer types that looks like a supported tag, such as `<b>`, is still applied.
 
 After successful import, the Inspector displays:
 - The project name
@@ -351,6 +366,7 @@ The root container for an imported Arcweave project. Access via `ArcweaveProject
 | `GlobalVariables` | List\<Variable\> | All global/project-scoped variables |
 | `Variables` | List\<Variable\> | Deprecated alias for `GlobalVariables` |
 | `StartingElement` | Element | Entry point for the narrative |
+| `RichTextTarget` | RichTextTarget | Text component runtime text is converted for. Set by the project asset's **Rich Text Target** |
 
 #### Methods
 
