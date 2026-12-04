@@ -34,9 +34,13 @@ namespace Arcweave.Project
                 variables[i].id = variable.Id;
                 try
                 {
-                    variables[i].value = variable.Value is IFormattable formattable
-                        ? formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
-                        : variable.Value.ToString();
+                    // "G17" round-trips every double; the default "G" format keeps only 15 digits on Unity's runtimes.
+                    variables[i].value = variable.Value switch
+                    {
+                        double d => d.ToString("G17", System.Globalization.CultureInfo.InvariantCulture),
+                        IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                        _ => variable.Value.ToString(),
+                    };
                 }
                 catch (Exception e)
                 {

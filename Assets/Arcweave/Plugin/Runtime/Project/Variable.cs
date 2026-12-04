@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using Arcweave.Interpreter.INodes;
 using UnityEngine;
@@ -92,7 +92,7 @@ namespace Arcweave.Project
             }
             if (type == typeof(double))
             {
-                return "d" + ((double)value).ToString("R", CultureInfo.InvariantCulture);
+                return "d" + ((double)value).ToString("G17", CultureInfo.InvariantCulture);
             }
             if (type == typeof(bool))
             {
