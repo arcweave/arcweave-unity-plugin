@@ -32,6 +32,35 @@ namespace Arcweave.Tests
         }
 
         [Test]
+        public void SnapshotSaveKeepsCapturedDoubleExactly()
+        {
+            var project = MakeProject(0.1 + 0.2);
+            var snapshot = new StateSnapshot();
+            project.CaptureState(snapshot);
+
+            // The save must use the captured value, not the live one.
+            project.SetVariable("d", 0.0);
+            var save = project.SaveVariables(snapshot);
+            project.LoadVariables(save);
+
+            Assert.That((double)project.GetVariable("d").Value, Is.EqualTo(0.1 + 0.2));
+        }
+
+        [Test]
+        public void VariableSerializationKeepsDoubleExactly()
+        {
+            var variable = new Variable("d-id", "d", 0.1 + 0.2);
+            variable.OnBeforeSerialize();
+
+            variable.Value = 0.0;
+            variable.DefaultValue = 0.0;
+            variable.OnAfterDeserialize();
+
+            Assert.That((double)variable.Value, Is.EqualTo(0.1 + 0.2));
+            Assert.That((double)variable.DefaultValue, Is.EqualTo(0.1 + 0.2));
+        }
+
+        [Test]
         public void SaveWritesSeventeenSignificantDigits()
         {
             var save = MakeProject(0.1 + 0.2).SaveVariables();
