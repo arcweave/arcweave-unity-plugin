@@ -1,0 +1,61 @@
+# Code style for this repository. See codestyle/unity-csharp.md.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# Braces on a new line for everything (types, methods, properties, lambdas, control blocks)
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+
+# Always use braces, even for single-line bodies
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning
+
+# Block-scoped namespaces (Unity's C# version has no file-scoped namespaces)
+csharp_style_namespace_declarations = block_scoped:warning
+
+# Spacing
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_parentheses = false
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+
+# Naming: types, methods, properties, events -> PascalCase
+dotnet_naming_symbols.types_and_members.applicable_kinds = class, struct, interface, enum, delegate, method, property, event
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_rule.types_and_members_pascal.symbols = types_and_members
+dotnet_naming_rule.types_and_members_pascal.style = pascal_case
+dotnet_naming_rule.types_and_members_pascal.severity = warning
+
+# Naming: interfaces -> IPascalCase
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.i_prefix.capitalization = pascal_case
+dotnet_naming_style.i_prefix.required_prefix = I
+dotnet_naming_rule.interfaces_i_prefix.symbols = interfaces
+dotnet_naming_rule.interfaces_i_prefix.style = i_prefix
+dotnet_naming_rule.interfaces_i_prefix.severity = warning
+
+# Naming: constants -> PascalCase
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal_case
+dotnet_naming_rule.constants_pascal.severity = warning
+
+# Naming: private fields -> camelCase, no prefix
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.camel_case.capitalization = camel_case
+dotnet_naming_rule.private_fields_camel.symbols = private_fields
+dotnet_naming_rule.private_fields_camel.style = camel_case
+dotnet_naming_rule.private_fields_camel.severity = warning
+
+# Naming: parameters and locals -> camelCase
+dotnet_naming_symbols.params_and_locals.applicable_kinds = parameter, local
+dotnet_naming_rule.params_and_locals_camel.symbols = params_and_locals
+dotnet_naming_rule.params_and_locals_camel.style = camel_case
+dotnet_naming_rule.params_and_locals_camel.severity = warning
