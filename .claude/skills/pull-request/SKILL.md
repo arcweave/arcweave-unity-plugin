@@ -1,0 +1,63 @@
+---
+name: pull-request
+description: Title format and steps for opening or renaming a pull request in this repository. Use whenever you create a pull request (gh pr create), change a PR title, or create a branch meant for a PR.
+---
+
+# Opening pull requests
+
+## Title: `type: topic`
+
+Every PR title has the form `type: topic`.
+
+| Type | Use for |
+|---|---|
+| `feat` | A new feature or user-visible capability |
+| `fix` | A bug fix |
+| `docs` | Documentation only (README, Changelog, docs, code comments) |
+| `chore` | Releases, version bumps, maintenance, dependency or tooling changes |
+| `ci` | GitHub Actions and release pipeline changes |
+| `refactor` | Code restructuring with no behavior change |
+| `test` | Adding or fixing tests only |
+| `perf` | Performance improvements |
+
+Rules for the topic:
+
+- Lowercase type, then `: `, then the topic. No brackets or dashes (`[FIX] - ...` is wrong).
+- Start the topic with a verb in the imperative or a short noun phrase, lowercase:
+  `fix: handle omitted lists in project import`.
+- Describe the effect for users of the plugin, not the implementation detail.
+- Keep it under about 72 characters. Put ticket ids at the end in parentheses: `(AR-3281)`.
+- If a change mixes types, use the type of the main change.
+
+Examples from this repository:
+
+- `feat: add Inputs to elements, branches and jumpers`
+- `fix: serialize double variables with G17 to round-trip exactly`
+- `docs: add a release checklist`
+- `chore: release v4.0.0`
+- `ci: attach Unity packages to published releases`
+
+## Branch: `type/short-slug`
+
+Name the branch with the same type: `fix/string-audio-delay`, `feat/element-inputs`.
+Never open a PR from `main`. Create the branch first.
+
+## Body
+
+```markdown
+## Summary
+- What changed and why, in 1–3 bullets.
+
+## Testing
+- Which tests were run (EditMode/PlayMode) and their result, or why none were.
+```
+
+Add a `Changelog.md` entry when the change is user-visible (`feat`, `fix`, `perf`).
+
+## Steps
+
+1. Check that the branch follows `type/short-slug` and is pushed (`git push -u origin <branch>`).
+2. Check that no PR already exists for the branch: `gh pr view --json number,title,url`.
+   If one exists, fix its title with `gh pr edit --title "type: topic"` instead of opening a new one.
+3. Open it: `gh pr create --base main --title "type: topic" --body-file <file>`.
+4. Report the PR URL.
