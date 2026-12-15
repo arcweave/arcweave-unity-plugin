@@ -121,6 +121,39 @@ namespace Arcweave.Project
             };
         }
         
+        ///<summary>
+        /// Returns the value converted to the variable's declared type, as saving and loading the variable converts it.
+        /// Arcscript does not keep types: assigning 5 to a float variable gives an int, and dividing always gives a double.
+        /// A value with no exact conversion, eg. 2.5 for an integer variable, is returned unchanged.
+        ///</summary>
+        internal object ToDeclaredType(object value)
+        {
+            if (value == null || string.IsNullOrEmpty(_typeName) || value.GetType().FullName == _typeName)
+            {
+                return value;
+            }
+
+            var type = Type;
+            var text = State.FormatValue(value);
+            if (type == typeof(string))
+            {
+                return text;
+            }
+            if (type == typeof(int) && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
+            {
+                return integer;
+            }
+            if (type == typeof(double) && double.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var number))
+            {
+                return number;
+            }
+            if (type == typeof(bool) && bool.TryParse(text, out var flag))
+            {
+                return flag;
+            }
+            return value;
+        }
+
         public void OnBeforeSerialize()
         {
             valueSerialized = GetSerializedValue(Value);

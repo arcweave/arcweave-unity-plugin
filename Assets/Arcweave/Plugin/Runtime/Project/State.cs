@@ -51,13 +51,7 @@ namespace Arcweave.Project
                 variables[i].id = variable.Id;
                 try
                 {
-                    // "G17" round-trips every double; the default "G" format keeps only 15 digits on Unity's runtimes.
-                    variables[i].value = value switch
-                    {
-                        double d => d.ToString("G17", System.Globalization.CultureInfo.InvariantCulture),
-                        IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
-                        _ => value.ToString(),
-                    };
+                    variables[i].value = FormatValue(value);
                 }
                 catch (Exception e)
                 {
@@ -65,6 +59,18 @@ namespace Arcweave.Project
                 }
                 variables[i].type = variable.Type.FullName;
             }
+        }
+
+        ///<summary>Returns the text a variable value is saved as.</summary>
+        internal static string FormatValue(object value)
+        {
+            // "G17" round-trips every double; the default "G" format keeps only 15 digits on Unity's runtimes.
+            return value switch
+            {
+                double d => d.ToString("G17", System.Globalization.CultureInfo.InvariantCulture),
+                IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                _ => value.ToString(),
+            };
         }
 
         public string ToJson()
