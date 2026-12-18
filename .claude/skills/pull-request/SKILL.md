@@ -56,8 +56,23 @@ Add a `Changelog.md` entry when the change is user-visible (`feat`, `fix`, `perf
 
 ## Steps
 
-1. Check that the branch follows `type/short-slug` and is pushed (`git push -u origin <branch>`).
-2. Check that no PR already exists for the branch: `gh pr view --json number,title,url`.
-   If one exists, fix its title with `gh pr edit --title "type: topic"` instead of opening a new one.
-3. Open it: `gh pr create --base main --title "type: topic" --body-file <file>`.
-4. Report the PR URL.
+Do only what was asked. Only opening a PR pushes commits.
+
+### Create a branch
+
+1. Create it locally: `git switch -c type/short-slug`. Don't push it or open a PR.
+
+### Rename an existing PR
+
+1. Run `gh pr edit <number> --title "type: topic"`. Don't push: the title is changed on GitHub, so
+   local commits aren't needed.
+
+### Open a PR
+
+1. Check that the branch follows `type/short-slug`.
+2. Check that no PR already exists for the branch: `gh pr view --json number,title,url`. If one
+   does, report it instead of opening another.
+3. Show the user the commits that will be published (`git log --oneline origin/main..HEAD`), then
+   push: `git push -u origin <branch>`.
+4. Open it: `gh pr create --base main --title "type: topic" --body-file <file>`.
+5. Report the PR URL.

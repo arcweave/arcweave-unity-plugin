@@ -10,6 +10,13 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
 
 - Test assembly: `ArcweavePlugin.Editor.Tests` (EditMode), in `Assets/ArcweaveTests/Editor/`.
 - Fixture names are `Arcweave.Tests.<FileName>`, e.g. `Arcweave.Tests.DoubleRoundTripTests`.
+- `Packages/` and `ProjectSettings/` are gitignored, so a fresh clone has no package manifest. The
+  project needs `com.unity.test-framework` (without it the test assembly isn't compiled),
+  `com.unity.ugui` (used by `Assets/Arcweave/Demo/`) and `com.unity.pipeline`. If one is missing,
+  ask the user before installing it.
+- No open Editor, or no Pipeline package? Use the `-batchmode` command in
+  [Assets/ArcweaveTests/README.md](../../../Assets/ArcweaveTests/README.md). It needs the project
+  closed in the Editor: ask the user to close it, never close it yourself.
 
 ## Steps
 
@@ -18,10 +25,13 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
    unity command --project-path . editor status
    ```
    - `status: ready` → continue.
-   - "No Pipeline instance found" → run `unity pipeline editors`.
+   - "No Pipeline instance found" → run `unity pipeline editors --json` and find this
+     project in `data.instances`. If your CLI version answers "unknown command 'editors'", run
+     `unity pipeline list --json` instead.
+     - Project not listed, or `isRunning: false` → ask the user to open it in Unity.
      - `hasPipelinePackage: false` → the package isn't installed. Ask the user before running
        `unity pipeline install --project-path .`: it changes `Packages/manifest.json`.
-     - Installed but not reachable → ask the user to click into the Unity Editor window so it
+     - `hasPipelinePackage: true` but `pipelineServer.isReachable: false` → ask the user to click into the Unity Editor window so it
        reloads, then retry. Don't loop.
    - `blocked_by_dialog` → tell the user which dialog is open; you can't dismiss it.
 2. If you changed C# files, recompile first and wait:
@@ -36,8 +46,10 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
    ```
 4. Then run the whole EditMode suite and report only the totals and the failures:
    ```bash
-   unity command --project-path . test run --mode editor
+   unity command --project-path . --timeout 600 test run --mode editor
    ```
+   Keep `--timeout 600`: the default can be as short as 30 seconds, depending on the CLI and
+   Pipeline versions.
    Don't paste the full table of passing tests into the reply.
 5. Use `test list --mode editor` only when you need to find a test name; it prints every test.
 
