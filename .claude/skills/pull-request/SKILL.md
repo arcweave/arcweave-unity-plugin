@@ -52,7 +52,10 @@ Never open a PR from `main`. Create the branch first.
 - Which tests were run (EditMode/PlayMode) and their result, or why none were.
 ```
 
-Add a `Changelog.md` entry when the change is user-visible (`feat`, `fix`, `perf`).
+Add a `Changelog.md` entry when the change is user-visible (`feat`, `fix`, `perf`). Put it under
+`## Unreleased`, at the top of the file; add that section if it's missing. Before a release is
+published, `## Unreleased` must be renamed to the release version (for example `## 4.0.2`):
+`release-packages.yml` fails if the first section doesn't match the release tag.
 
 ## Steps
 
@@ -70,8 +73,9 @@ Do only what was asked. Only opening a PR pushes commits.
 ### Open a PR
 
 1. Check that the branch follows `type/short-slug`.
-2. Check that no PR already exists for the branch: `gh pr view --json number,title,url`. If one
-   does, report it instead of opening another.
+2. Check that no open PR exists for the branch: `gh pr view --json number,state,title,url`. Only
+   `"state": "OPEN"` counts: for a reused branch name the command can return an old merged or
+   closed PR, which you ignore. If an open one exists, report it instead of opening another.
 3. Show the user the commits that will be published (`git log --oneline origin/main..HEAD`), then
    push: `git push -u origin <branch>`.
 4. Open it: `gh pr create --base main --title "type: topic" --body-file <file>`.

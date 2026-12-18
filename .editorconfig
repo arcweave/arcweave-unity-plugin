@@ -39,12 +39,19 @@ dotnet_naming_rule.interfaces_i_prefix.symbols = interfaces
 dotnet_naming_rule.interfaces_i_prefix.style = i_prefix
 dotnet_naming_rule.interfaces_i_prefix.severity = warning
 
-# Naming: constants -> PascalCase
+# Naming: constant fields -> PascalCase (local constants are camelCase, like other locals)
 dotnet_naming_symbols.constants.applicable_kinds = field
 dotnet_naming_symbols.constants.required_modifiers = const
 dotnet_naming_rule.constants_pascal.symbols = constants
 dotnet_naming_rule.constants_pascal.style = pascal_case
 dotnet_naming_rule.constants_pascal.severity = warning
+
+# Naming: static readonly fields -> PascalCase (keep this rule above private fields)
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+dotnet_naming_rule.static_readonly_fields_pascal.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_fields_pascal.style = pascal_case
+dotnet_naming_rule.static_readonly_fields_pascal.severity = warning
 
 # Naming: private fields -> camelCase, no prefix
 dotnet_naming_symbols.private_fields.applicable_kinds = field
@@ -59,3 +66,18 @@ dotnet_naming_symbols.params_and_locals.applicable_kinds = parameter, local
 dotnet_naming_rule.params_and_locals_camel.symbols = params_and_locals
 dotnet_naming_rule.params_and_locals_camel.style = camel_case
 dotnet_naming_rule.params_and_locals_camel.severity = warning
+
+# Third-party and generated code: keep its own formatting and naming
+[Assets/Arcweave/Plugin/Runtime/Full Serializer/**.cs]
+generated_code = true
+indent_style = unset
+indent_size = unset
+dotnet_diagnostic.IDE0011.severity = none
+dotnet_diagnostic.IDE1006.severity = none
+
+[Assets/Arcweave/Plugin/Runtime/Interpreter/Generated/**.cs]
+generated_code = true
+indent_style = unset
+indent_size = unset
+dotnet_diagnostic.IDE0011.severity = none
+dotnet_diagnostic.IDE1006.severity = none

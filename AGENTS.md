@@ -4,7 +4,9 @@ This repository is the Arcweave plugin for Unity (C#).
 
 ## Project map
 
-- `Assets/Arcweave/Plugin/Runtime/` — runtime assembly `ArcweavePlugin`.
+- `Assets/Arcweave/Plugin/` — assembly `ArcweavePlugin`. Its one `.asmdef` covers both `Runtime/`
+  and `Editor/`; there is no separate editor assembly.
+- `Assets/Arcweave/Plugin/Runtime/` — runtime code.
   - `ArcweaveProjectAsset.cs` — the ScriptableObject users create; imports from a JSON file or
     from the web API and holds the imported `Project`.
   - `Project/` — the project model (`Project`, `Board`, `Element`, `Variable`, ...).
@@ -26,9 +28,10 @@ This repository is the Arcweave plugin for Unity (C#).
   `[field: SerializeReference]` auto-property, Unity saves the backing field's name, so use
   `[field: FormerlySerializedAs("<OldName>k__BackingField")]` (see `Boards` in `Project.cs`). The
   plain old name silently drops the saved data.
-- Values that Unity can't serialize (`object Value`, parents) are stored as strings through
-  `ISerializationCallbackReceiver` (see `Variable.cs`). Anything you add there must survive a
-  save/load round trip.
+- `object` values, which Unity can't serialize (`Variable.Value`, `Variable.DefaultValue`), are
+  stored as strings through `ISerializationCallbackReceiver` (see `Variable.cs`). Anything you add
+  there must survive a save/load round trip. `Variable.Parent` doesn't go through it: it uses
+  `[field: SerializeReference]`.
 - Serialized and saved doubles (`Variable.cs`, `State.cs`) are written with `"G17"`, and saved
   numbers are written and parsed with `CultureInfo.InvariantCulture`. Don't use `"G17"` for
   displayed Arcscript text: `ArcscriptExpression.ToString()` uses its own `NumberFormat`, and

@@ -24,8 +24,17 @@ diffs stay small and reviewable.
   a single statement.
 - Expression-bodied members (`=>`) are fine for one-line properties and methods.
 - Indent with 4 spaces, with no tabs. Use one statement per line.
-- Use block-scoped `namespace Arcweave.X { ... }` matching the folder structure (Unity's C#
-  version doesn't support file-scoped namespaces).
+- Use block-scoped `namespace Arcweave.X { ... }` (Unity's C# version doesn't support file-scoped
+  namespaces). Namespaces don't follow the full folder path, so use the existing ones and don't
+  create names like `Arcweave.Plugin.Runtime`:
+
+  | Folder | Namespace |
+  |---|---|
+  | `Assets/Arcweave/Plugin/Runtime/` (top level), `Assets/Arcweave/Plugin/Editor/`, `Assets/Arcweave/Demo/` | `Arcweave` |
+  | `Assets/Arcweave/Plugin/Runtime/Project/` | `Arcweave.Project` |
+  | `Assets/Arcweave/Plugin/Runtime/Interpreter/` | `Arcweave.Interpreter` |
+  | `Assets/Arcweave/Plugin/Runtime/Interpreter/INodes/` | `Arcweave.Interpreter.INodes` |
+  | `Assets/ArcweaveTests/Editor/` | `Arcweave.Tests` |
 
 ## Nesting and method complexity
 
@@ -36,20 +45,20 @@ diffs stay small and reviewable.
 - An `else if` chain counts as one level, not one level per branch.
 - The body of a lambda or local function counts toward the nesting of the method that contains it.
 - When a fourth level would be needed, move the inner part into a separate, well-named private
-  method. Early returns and guard clauses (`if (x == null) return;`) are the preferred way to
+  method. Early returns and guard clauses (`if (x == null) { return; }`) are the preferred way to
   avoid nesting in the first place.
 
   ```csharp
   // Not OK: four levels
   foreach (var board in boards)
   {
-      foreach (var element in board.Elements)
+      foreach (var node in board.Nodes)
       {
-          if (element.HasComponents)
+          if (node is Element element)
           {
-              if (element.IsVisible)
+              if (element.HasContent())
               {
-                  Register(element);
+                  element.RunContentScript();
               }
           }
       }
@@ -58,19 +67,19 @@ diffs stay small and reviewable.
   // OK: the inner part is extracted
   foreach (var board in boards)
   {
-      foreach (var element in board.Elements)
+      foreach (var node in board.Nodes)
       {
-          RegisterIfVisibleWithComponents(element);
+          RunContentScriptIfAny(node);
       }
   }
 
-  private void RegisterIfVisibleWithComponents(Element element)
+  private void RunContentScriptIfAny(INode node)
   {
-      if (element.HasComponents)
+      if (node is Element element)
       {
-          if (element.IsVisible)
+          if (element.HasContent())
           {
-              Register(element);
+              element.RunContentScript();
           }
       }
   }
@@ -87,8 +96,8 @@ diffs stay small and reviewable.
 | Interfaces | `I` + PascalCase | `IHasVariables` |
 | Private fields (serialized or not) | camelCase, no prefix | `defaultValue`, `valueSerialized` |
 | Public fields | camelCase | `projectAsset` |
-| Parameters, locals | camelCase | `variableName` |
-| Constants and `static readonly` | PascalCase | `MaxRetries` |
+| Parameters, locals (including local `const`) | camelCase | `variableName`, `sampleRate` |
+| Constant fields and `static readonly` fields | PascalCase | `MaxRetries` |
 | Booleans | Question-like | `isVisible`, `HasComponents` |
 
 - Use names that say what something is, not abbreviations (`element`, not `el`).
@@ -129,6 +138,7 @@ diffs stay small and reviewable.
 
 ## Tests
 
-- Every behavior change comes with an EditMode test (or PlayMode test when it needs the player
-  loop) in `ArcweavePlugin.Editor.Tests`.
+- Every behavior change comes with an EditMode test in `ArcweavePlugin.Editor.Tests`. That assembly
+  is editor-only, so PlayMode tests can't live there: a test that needs the player loop needs a
+  separate test assembly, which doesn't exist yet. Ask before adding one.
 - Test names describe the behavior: `UpgradedAssetPreservesVariablesAndTheirScopes`.
