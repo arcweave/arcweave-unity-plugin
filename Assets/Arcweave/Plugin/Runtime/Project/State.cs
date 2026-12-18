@@ -57,8 +57,25 @@ namespace Arcweave.Project
                 {
                     Debug.Log("Error serializing variable " + variable.Name + ": " + e.Message);
                 }
-                variables[i].type = variable.Type.FullName;
+                variables[i].type = GetSavedType(variable, value).FullName;
             }
+        }
+
+        ///<summary>
+        /// Returns the type LoadVariables must parse the saved text as. It is the type of the value, which can differ from
+        /// the variable's declared type, eg. 2.5 in an integer variable. Loading converts it to the declared type if it can.
+        ///</summary>
+        private static Type GetSavedType(Variable variable, object value)
+        {
+            return value switch
+            {
+                string => typeof(string),
+                int => typeof(int),
+                // LoadVariables has no float type. Game code can set one, eg. SetVariable("n", 2.5f).
+                double or float => typeof(double),
+                bool => typeof(bool),
+                _ => variable.Type,
+            };
         }
 
         ///<summary>Returns the text a variable value is saved as.</summary>
