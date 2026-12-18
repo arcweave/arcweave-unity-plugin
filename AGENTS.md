@@ -22,7 +22,10 @@ This repository is the Arcweave plugin for Unity (C#).
 ## Things that break easily
 
 - Unity serializes by field name: renaming a serialized field loses saved data unless you add
-  `[FormerlySerializedAs]`.
+  `[FormerlySerializedAs("oldName")]`. For a `[field: SerializeField]` or
+  `[field: SerializeReference]` auto-property, Unity saves the backing field's name, so use
+  `[field: FormerlySerializedAs("<OldName>k__BackingField")]` (see `Boards` in `Project.cs`). The
+  plain old name silently drops the saved data.
 - Values that Unity can't serialize (`object Value`, parents) are stored as strings through
   `ISerializationCallbackReceiver` (see `Variable.cs`). Anything you add there must survive a
   save/load round trip.
@@ -45,7 +48,8 @@ every C# file you write or change. In particular:
 - A method nests at most three `if` / `for` / `foreach` / `while` / `switch` blocks inside one
   another. If you would need a fourth level, extract the inner part into a new method.
 - Private fields use camelCase with no prefix (`defaultValue`, not `_defaultValue`).
-- Never rename a serialized field without `[FormerlySerializedAs]`.
+- Never rename a serialized field without `[FormerlySerializedAs("oldName")]`, or a serialized
+  auto-property without `[field: FormerlySerializedAs("<OldName>k__BackingField")]`.
 
 Brace placement and naming are also configured for IDE formatting/warnings in
 [.editorconfig](.editorconfig), but neither Unity's compile nor `dotnet build` reports them. The

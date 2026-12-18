@@ -98,6 +98,18 @@ diffs stay small and reviewable.
 
 - **Never rename a serialized field without `[FormerlySerializedAs("oldName")]`.** Unity stores
   data by field name, so renaming loses the saved values in existing assets and scenes.
+- **Renaming a serialized auto-property needs the backing field's name.** With
+  `[field: SerializeField]` or `[field: SerializeReference]`, Unity saves the data as
+  `<OldName>k__BackingField`. `[FormerlySerializedAs("OldName")]` doesn't match it, and the saved
+  data is lost without any error.
+
+  ```csharp
+  // Renamed from "boards" to "Boards"
+  [field: FormerlySerializedAs("<boards>k__BackingField")]
+  [field: SerializeReference]
+  public List<Board> Boards { get; private set; }
+  ```
+
 - Prefer `[SerializeField] private` over `public` fields; expose state through properties.
 - Use `[field: SerializeField]` for auto-properties that must be serialized.
 - Don't use `?.`, `??` or `is null` on `UnityEngine.Object` types. Unity overrides `==` for
@@ -105,8 +117,9 @@ diffs stay small and reviewable.
 - Cache `GetComponent` results; don't call it in `Update`.
 - Avoid allocations in per-frame code (`Update`, `LateUpdate`, `FixedUpdate`): no LINQ, no string
   concatenation, no closures there.
-- Editor-only code goes in an `Editor` folder / editor assembly, or inside `#if UNITY_EDITOR`.
-  Runtime assemblies must build for players without it.
+- Wrap all editor-only code in `#if UNITY_EDITOR`, including every file in `Plugin/Editor/`.
+  `ArcweavePlugin.asmdef` sits above that folder, so Unity ignores its special `Editor` name and
+  compiles it into player builds.
 - Format and parse numbers with `CultureInfo.InvariantCulture`.
 
 ## Comments and documentation
