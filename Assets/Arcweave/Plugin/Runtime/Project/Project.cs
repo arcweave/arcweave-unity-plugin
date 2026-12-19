@@ -8,7 +8,7 @@ namespace Arcweave.Project
 {
     ///<summary>The actual C# arcweave project</summary>
     [System.Serializable]
-    public partial class Project : ISerializationCallbackReceiver
+    public partial class Project
     {
         [field: UnityEngine.SerializeField]
         public string name { get; private set; }
@@ -173,8 +173,9 @@ namespace Arcweave.Project
         ///<summary>Enumerates every global, board-scoped, and component-scoped variable.</summary>
         public IEnumerable<Variable> GetAllVariables()
         {
-            EnsureVariableIndex(compareVariables: true);
-            return allVariablesReadOnly;
+            return (GlobalVariables ?? new List<Variable>())
+                .Concat((Boards ?? new List<Board>()).SelectMany(board => board.Variables ?? new List<Variable>()))
+                .Concat((Components ?? new List<Component>()).SelectMany(component => component.Variables ?? new List<Variable>()));
         }
 
         /// <summary>
@@ -224,7 +225,7 @@ namespace Arcweave.Project
         /// </summary>
         public bool SetVariableById(string id, object value)
         {
-            var variable = FindVariableById(id);
+            var variable = GetAllVariables().FirstOrDefault(x => x.Id == id);
 
             if (variable == null)
             {
@@ -234,185 +235,6 @@ namespace Arcweave.Project
             variable.Value = variable.ToDeclaredType(value);
             return true;
         }
-
-#region Variable index
-        // Every variable of the project, in GetAllVariables order, and the same variables by id.
-        // Built on first use and rebuilt when it no longer matches the variable lists, so variables added,
-        // removed or renamed later, eg. with GlobalVariables.Add or AddVariable, are found too.
-        // Not covered, as it is unlikely: after a variable is replaced in its list without the list changing size,
-        // SetVariableById still finds the old variable by its id until the next GetAllVariables() call.
-        [System.NonSerialized] private List<Variable> allVariables;
-        [System.NonSerialized] private IReadOnlyList<Variable> allVariablesReadOnly;
-        [System.NonSerialized] private Dictionary<string, Variable> variablesById;
-        // The variable lists the index was built from, with their sizes then, to tell when it is out of date.
-        [System.NonSerialized] private List<List<Variable>> indexedLists;
-        [System.NonSerialized] private List<int> indexedCounts;
-
-        ///<summary>Returns the variable with the Arcweave id, or null.</summary>
-        private Variable FindVariableById(string id)
-        {
-            if (id == null)
-            {
-                return null;
-            }
-
-            // Only the lists and their sizes are compared here: O(boards + components) per lookup instead of O(V).
-            var rebuilt = EnsureVariableIndex(compareVariables: false);
-            // A variable renamed through its Id setter is still stored under its old id.
-            if (variablesById.TryGetValue(id, out var variable) && variable.Id == id)
-            {
-                return variable;
-            }
-            if (rebuilt)
-            {
-                return null;
-            }
-
-            // A variable may have been renamed, or added in place of another, without any list changing size.
-            RebuildVariableIndex();
-            return variablesById.TryGetValue(id, out variable) ? variable : null;
-        }
-
-        ///<summary>Rebuilds the index if it no longer matches the variable lists, and returns true if it did.</summary>
-        ///<param name="compareVariables">Also compare every variable, not only the lists and their sizes.</param>
-        private bool EnsureVariableIndex(bool compareVariables)
-        {
-            if (IsVariableIndexCurrent(compareVariables))
-            {
-                return false;
-            }
-            RebuildVariableIndex();
-            return true;
-        }
-
-        private bool IsVariableIndexCurrent(bool compareVariables)
-        {
-            if (variablesById == null)
-            {
-                return false;
-            }
-            var listPosition = 0;
-            var variablePosition = 0;
-            if (!MatchesIndexedList(GlobalVariables, compareVariables, ref listPosition, ref variablePosition))
-            {
-                return false;
-            }
-            if (Boards != null)
-            {
-                foreach (var board in Boards)
-                {
-                    if (!MatchesIndexedList(board?.Variables, compareVariables, ref listPosition, ref variablePosition))
-                    {
-                        return false;
-                    }
-                }
-            }
-            if (Components != null)
-            {
-                foreach (var component in Components)
-                {
-                    if (!MatchesIndexedList(component?.Variables, compareVariables, ref listPosition, ref variablePosition))
-                    {
-                        return false;
-                    }
-                }
-            }
-            return listPosition == indexedLists.Count;
-        }
-
-        ///<summary>
-        /// Checks whether a variable list is still the one stored in the index at the same position, with the same size.
-        ///</summary>
-        ///<param name="list">The variable list to check.</param>
-        ///<param name="compareVariables">Also compare the list's variables with the indexed ones.</param>
-        ///<param name="listPosition">Position of the list among the indexed lists; moved to the next list.</param>
-        ///<param name="variablePosition">Position of the list's first variable in allVariables; moved past the list.</param>
-        private bool MatchesIndexedList(List<Variable> list, bool compareVariables, ref int listPosition, ref int variablePosition)
-        {
-            var count = list?.Count ?? 0;
-            if (listPosition >= indexedLists.Count || indexedLists[listPosition] != list || indexedCounts[listPosition] != count)
-            {
-                return false;
-            }
-            if (compareVariables && !MatchesIndexedVariables(list, variablePosition))
-            {
-                return false;
-            }
-            listPosition++;
-            variablePosition += count;
-            return true;
-        }
-
-        private bool MatchesIndexedVariables(List<Variable> list, int firstPosition)
-        {
-            if (list == null)
-            {
-                return true;
-            }
-            for (var i = 0; i < list.Count; i++)
-            {
-                if (allVariables[firstPosition + i] != list[i])
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private void RebuildVariableIndex()
-        {
-            // New instances instead of Clear(), so a caller still enumerating the old list is not broken.
-            allVariables = new List<Variable>();
-            allVariablesReadOnly = allVariables.AsReadOnly();
-            variablesById = new Dictionary<string, Variable>();
-            indexedLists = new List<List<Variable>>();
-            indexedCounts = new List<int>();
-
-            IndexVariableList(GlobalVariables);
-            if (Boards != null)
-            {
-                foreach (var board in Boards)
-                {
-                    IndexVariableList(board?.Variables);
-                }
-            }
-            if (Components != null)
-            {
-                foreach (var component in Components)
-                {
-                    IndexVariableList(component?.Variables);
-                }
-            }
-        }
-
-        private void IndexVariableList(List<Variable> list)
-        {
-            indexedLists.Add(list);
-            indexedCounts.Add(list?.Count ?? 0);
-            if (list == null)
-            {
-                return;
-            }
-            foreach (var variable in list)
-            {
-                allVariables.Add(variable);
-                // The first variable with an id wins, as the previous linear search did.
-                if (variable?.Id != null)
-                {
-                    variablesById.TryAdd(variable.Id, variable);
-                }
-            }
-        }
-
-        private void InvalidateVariableIndex()
-        {
-            variablesById = null;
-        }
-
-        // Unity can deserialize into this instance and fill the same lists with new Variable instances.
-        void ISerializationCallbackReceiver.OnBeforeSerialize() { }
-        void ISerializationCallbackReceiver.OnAfterDeserialize() => InvalidateVariableIndex();
-#endregion Variable index
 
         ///----------------------------------------------------------------------------------------------
 
@@ -436,6 +258,17 @@ namespace Arcweave.Project
         public void LoadVariables(string save)
         {
             State.VariableState[] variableStates = State.FromJson(save).GetVariables();
+            // Built for each load, so it can't go out of date and every saved variable is found without a new search.
+            var variablesById = new Dictionary<string, Variable>();
+            foreach (var variable in GetAllVariables())
+            {
+                // The first variable with an id wins, as in SetVariableById.
+                if (variable.Id != null)
+                {
+                    variablesById.TryAdd(variable.Id, variable);
+                }
+            }
+
             foreach (var variableState in variableStates)
             {
                 var type = System.Type.GetType(variableState.type);
@@ -445,7 +278,12 @@ namespace Arcweave.Project
                 if ( type == typeof(double) ) { value = double.Parse(variableState.value, System.Globalization.CultureInfo.InvariantCulture); }
                 if ( type == typeof(bool) ) { value = bool.Parse(variableState.value); }
 
-                SetVariableById(variableState.id, value);
+                if (variableState.id == null || !variablesById.TryGetValue(variableState.id, out var savedVariable))
+                {
+                    Debug.LogError($"Variable with ID '{variableState.id}' not found.");
+                    continue;
+                }
+                savedVariable.Value = savedVariable.ToDeclaredType(value);
             }
         }
 
