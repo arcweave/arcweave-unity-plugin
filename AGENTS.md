@@ -1,71 +1,53 @@
 # Agent instructions
 
-This repository is the Arcweave plugin for Unity (C#).
+Arcweave plugin for Unity (C#). This file is enough for most changes: go straight to the files for
+your task and read them together, instead of exploring the repository first.
 
-## Project map
+## Where to look
 
-- `Assets/Arcweave/Plugin/` — assembly `ArcweavePlugin`. Its one `.asmdef` covers both `Runtime/`
-  and `Editor/`; there is no separate editor assembly.
-- `Assets/Arcweave/Plugin/Runtime/` — runtime code.
-  - `ArcweaveProjectAsset.cs` — the ScriptableObject users create; imports from a JSON file or
-    from the web API and holds the imported `Project`.
-  - `Project/` — the project model (`Project`, `Board`, `Element`, `Variable`, ...).
-    `ProjectMaker.cs` turns the Arcweave JSON into that model; it runs off the main thread.
-  - `Interpreter/` — the Arcscript interpreter. `Interpreter/Generated/` is ANTLR-generated:
-    never edit it by hand.
-  - `Full Serializer/` — third-party JSON library: don't modify.
-- `Assets/Arcweave/Plugin/Editor/` — inspector, project viewer window, media downloader.
-- `Assets/ArcweaveTests/Editor/` — EditMode tests, assembly `ArcweavePlugin.Editor.Tests`.
-  Run them with the `run-tests` skill.
-- `Assets/Arcweave/Demo/` — demo scene and sample `project.json` (local only: gitignored, not in the repository).
-- Generated or local only, never read or edit: `Library/`, `Temp/`, `Logs/`, `UserSettings/`,
-  `*.csproj`, `*.slnx`.
+Paths are under `Assets/Arcweave/Plugin/` unless they start with `Assets/`.
+
+| Topic | Files |
+|---|---|
+| Turning Arcweave JSON into the model (runs off the main thread) | `Runtime/Project/ProjectMaker.cs` |
+| Importing from a file or the web API | `Runtime/ArcweaveProjectAsset.cs` |
+| Variables, saving and loading | `Runtime/Project/Variable.cs`, `State.cs`, `Project.cs` |
+| Options and paths between elements | `Runtime/Project/HelperClasses.cs` (`Options`, `Path`), `Connection.cs`, `Branch.cs`, `Jumper.cs` |
+| Arcscript functions / operators / evaluation | `Runtime/Interpreter/ArcscriptFunctions.cs` / `ArcscriptExpression.cs` / `ArcscriptVisitor.cs` |
+| Inspector, project viewer, media download | `Editor/` |
+| Demo player, saves and UI | `Assets/Arcweave/Demo/` (its `project.json` is local only, gitignored) |
+| Tests (EditMode) | `Assets/ArcweaveTests/Editor/`; short example with inline JSON: `OmittedListsTests.cs` |
+
+- Never edit `Runtime/Full Serializer/` (third party) or `Runtime/Interpreter/Generated/` (ANTLR).
+- Skip `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.slnx`.
+- `Changelog.md` is long: read only the first 20 lines. User-visible changes go under `## Unreleased`.
 
 ## Things that break easily
 
-- Unity serializes by field name: renaming a serialized field loses saved data unless you add
-  `[FormerlySerializedAs("oldName")]`. For a `[field: SerializeField]` or
-  `[field: SerializeReference]` auto-property, Unity saves the backing field's name, so use
-  `[field: FormerlySerializedAs("<OldName>k__BackingField")]` (see `Boards` in `Project.cs`). The
-  plain old name silently drops the saved data.
-- `object` values, which Unity can't serialize (`Variable.Value`, `Variable.DefaultValue`), are
-  stored as strings through `ISerializationCallbackReceiver` (see `Variable.cs`). Anything you add
-  there must survive a save/load round trip. `Variable.Parent` doesn't go through it: it uses
-  `[field: SerializeReference]`.
-- Serialized and saved doubles (`Variable.cs`, `State.cs`) are written with `"G17"`, and saved
-  numbers are written and parsed with `CultureInfo.InvariantCulture`. Don't use `"G17"` for
-  displayed Arcscript text: `ArcscriptExpression.ToString()` uses its own `NumberFormat`, and
-  `"G17"` would show `0.30000000000000004` instead of `0.3`.
-- Imported JSON may have null values, missing ids or omitted lists: handle them instead of
-  throwing.
-- Runtime code must build without `UnityEditor`. Wrap all editor-only code in `#if UNITY_EDITOR`,
-  including every file in `Plugin/Editor/`: `ArcweavePlugin.asmdef` sits above that folder, so Unity
-  ignores its special `Editor` name and compiles it into player builds.
+- Renaming a serialized field loses saved data without `[FormerlySerializedAs("oldName")]`. A
+  serialized auto-property needs `[field: FormerlySerializedAs("<OldName>k__BackingField")]` (see
+  `Boards` in `Project.cs`); the plain old name silently drops the data.
+- `object` values (`Variable.Value`, `DefaultValue`) are stored as strings through
+  `ISerializationCallbackReceiver` and must survive a save/load round trip.
+- Saved numbers use `CultureInfo.InvariantCulture`, and saved doubles `"G17"`. Never use `"G17"` for
+  displayed text: it would show `0.30000000000000004`.
+- Imported JSON may have null values, missing ids or omitted lists: handle them, don't throw.
+- Wrap every file in `Plugin/Editor/` in `#if UNITY_EDITOR`: one `.asmdef` covers `Runtime/` and
+  `Editor/`, so they are compiled into player builds too.
 
 ## Code style
 
-Follow the Unity C# code style in [codestyle/unity-csharp.md](codestyle/unity-csharp.md) for
-every C# file you write or change. In particular:
+These rules cover normal changes. Open [codestyle/unity-csharp.md](codestyle/unity-csharp.md) only for
+a case they don't answer.
 
-- Opening braces go on their own line, including for methods.
-- A method nests at most three `if` / `for` / `foreach` / `while` / `switch` blocks inside one
-  another. If you would need a fourth level, extract the inner part into a new method.
-- Private fields use camelCase with no prefix (`defaultValue`, not `_defaultValue`).
-- Never rename a serialized field without `[FormerlySerializedAs("oldName")]`, or a serialized
-  auto-property without `[field: FormerlySerializedAs("<OldName>k__BackingField")]`.
+- Opening braces on their own line in all code you write, methods included, even if the surrounding
+  code puts them on the same line. Always use braces, even for one statement.
+- At most three nested `if`/`else`/loop/`switch`/`try` blocks per method; extract a method instead of a fourth.
+- camelCase without prefix for private fields, parameters and locals; PascalCase for types, methods,
+  properties, constant fields and `static readonly` fields.
+- Never rename existing public members or serialized fields (e.g. `Project.name`,
+  `Variable._typeName`) to fix naming warnings, and don't reformat code you aren't changing.
+- No build reports style problems, so check them yourself.
 
-Brace placement and naming are also configured for IDE formatting/warnings in
-[.editorconfig](.editorconfig), but neither Unity's compile nor `dotnet build` reports them. The
-nesting limit isn't configured at all. Check all three yourself.
-
-Apply the style to code you touch; don't reformat unrelated code.
-
-Never rename existing public members (e.g. `Project.name`, `ArcweavePlayer.onElementEnter`) or
-serialized fields (e.g. `Variable._typeName`, `Project._startingElementId`) just to clear naming
-warnings.
-
-## Pull requests
-
-Title every pull request `type: topic` (for example `fix: handle omitted lists in project import`),
-from a branch named `type/short-slug`. Types: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`,
-`test`, `perf`. Full rules: [.claude/skills/pull-request/SKILL.md](.claude/skills/pull-request/SKILL.md).
+Every behavior change needs an EditMode test. Use the `run-tests` skill to run tests and the
+`pull-request` skill for branches and PRs (title: `type: topic`).

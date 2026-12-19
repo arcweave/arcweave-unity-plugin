@@ -33,6 +33,8 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
        `unity pipeline install --project-path .`: it changes `Packages/manifest.json`.
      - `hasPipelinePackage: true` but `pipelineServer.isReachable: false` → ask the user to click into the Unity Editor window so it
        reloads, then retry. Don't loop.
+   - Still "compiling or reloading scripts" after about 2 minutes → ask the user to check Unity for an
+     open dialog: one shown during startup isn't reported as `blocked_by_dialog`. Don't keep waiting.
    - `blocked_by_dialog` → tell the user which dialog is open; you can't dismiss it.
 2. If you changed C# files, recompile first and wait:
    ```bash
