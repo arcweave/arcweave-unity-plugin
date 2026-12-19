@@ -35,6 +35,10 @@ jobs:
             { echo "The first section of Changelog.md is \"$section\", which is not a version. Rename it to the release's version." >&2; exit 1; }
           [ "v$section" = "$TAG" ] ||
             { echo "The first section of Changelog.md is $section, but the release is $TAG" >&2; exit 1; }
+          # The plugin sends this version to Arcweave's web API
+          code=$(sed -n 's/.*const string Version = "\([^"]*\)".*/\1/p' Assets/Arcweave/Plugin/Runtime/ArcweavePluginInfo.cs)
+          [ "$code" = "$section" ] ||
+            { echo "ArcweavePluginInfo.Version is \"$code\", but the release is $section" >&2; exit 1; }
 
       - name: Build packages
         run: bash .github/scripts/build-release-packages.sh HEAD dist

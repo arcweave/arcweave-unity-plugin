@@ -101,6 +101,15 @@ namespace Arcweave.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProjectRequestIdentifiesThePluginAndUnityVersion()
+        {
+            yield return Await(asset.ImportProjectAsync("passed-key"));
+
+            Assert.That(server.ProjectClients, Is.EqualTo(new[] { ArcweavePluginInfo.ClientHeaderValue }));
+            Assert.That(ArcweavePluginInfo.ClientHeaderValue, Does.StartWith("unity-plugin/" + ArcweavePluginInfo.Version).And.Contain(Application.unityVersion));
+        }
+
+        [UnityTest]
         public IEnumerator ApiKeyPassedToTheImportIsUsedForTheProjectAndItsMedia()
         {
             asset.downloadMedia = true;

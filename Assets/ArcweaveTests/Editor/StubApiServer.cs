@@ -25,6 +25,7 @@ namespace Arcweave.Tests
         private readonly Dictionary<string, Queue<Response>> pendingResponses = new Dictionary<string, Queue<Response>>();
         private readonly List<KeyValuePair<string, string>> requests = new List<KeyValuePair<string, string>>();
         private readonly List<string> projectAuthorizations = new List<string>();
+        private readonly List<string> projectClients = new List<string>();
         private string projectJson = "";
         private TaskCompletionSource<bool> hold;
 
@@ -56,6 +57,11 @@ namespace Arcweave.Tests
         ///<summary>The Authorization header of every project json request.</summary>
         public IEnumerable<string> ProjectAuthorizations {
             get { lock ( sync ) { return projectAuthorizations.ToList(); } }
+        }
+
+        ///<summary>The client header of every project json request.</summary>
+        public IEnumerable<string> ProjectClients {
+            get { lock ( sync ) { return projectClients.ToList(); } }
         }
 
         ///<summary>Serves the file of an asset id with status 200.</summary>
@@ -121,6 +127,7 @@ namespace Arcweave.Tests
                 byte[] json;
                 lock ( sync ) {
                     projectAuthorizations.Add(context.Request.Headers["Authorization"]);
+                    projectClients.Add(context.Request.Headers[ArcweavePluginInfo.CLIENT_HEADER]);
                     json = System.Text.Encoding.UTF8.GetBytes(projectJson);
                 }
                 Respond(context, new Response { body = json });
