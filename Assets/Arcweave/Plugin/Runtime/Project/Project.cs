@@ -173,9 +173,31 @@ namespace Arcweave.Project
         ///<summary>Enumerates every global, board-scoped, and component-scoped variable.</summary>
         public IEnumerable<Variable> GetAllVariables()
         {
-            return (GlobalVariables ?? new List<Variable>())
-                .Concat((Boards ?? new List<Board>()).SelectMany(board => board.Variables ?? new List<Variable>()))
-                .Concat((Components ?? new List<Component>()).SelectMany(component => component.Variables ?? new List<Variable>()));
+            var all = new List<Variable>();
+            AddVariables(all, GlobalVariables);
+            if (Boards != null)
+            {
+                foreach (var board in Boards)
+                {
+                    AddVariables(all, board.Variables);
+                }
+            }
+            if (Components != null)
+            {
+                foreach (var component in Components)
+                {
+                    AddVariables(all, component.Variables);
+                }
+            }
+            return all;
+        }
+
+        private static void AddVariables(List<Variable> all, List<Variable> variables)
+        {
+            if (variables != null)
+            {
+                all.AddRange(variables);
+            }
         }
 
         /// <summary>
