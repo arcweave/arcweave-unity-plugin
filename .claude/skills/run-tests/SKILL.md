@@ -14,7 +14,8 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
   project needs `com.unity.test-framework` (without it the test assembly isn't compiled),
   `com.unity.ugui` (used by `Assets/Arcweave/Demo/`) and `com.unity.pipeline`. If one is missing,
   ask the user before installing it.
-- No open Editor, or no Pipeline package? Use the `-batchmode` command in
+- Use the open Editor by default, and ask the user to open the project if it's closed. Only if they
+  prefer to keep it closed, or don't want the Pipeline package, use the `-batchmode` command in
   [Assets/ArcweaveTests/README.md](../../../Assets/ArcweaveTests/README.md). It needs the project
   closed in the Editor: ask the user to close it, never close it yourself.
 
