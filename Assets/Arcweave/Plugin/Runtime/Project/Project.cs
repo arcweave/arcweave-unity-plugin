@@ -173,9 +173,31 @@ namespace Arcweave.Project
         ///<summary>Enumerates every global, board-scoped, and component-scoped variable.</summary>
         public IEnumerable<Variable> GetAllVariables()
         {
-            return (GlobalVariables ?? new List<Variable>())
-                .Concat((Boards ?? new List<Board>()).SelectMany(board => board.Variables ?? new List<Variable>()))
-                .Concat((Components ?? new List<Component>()).SelectMany(component => component.Variables ?? new List<Variable>()));
+            var all = new List<Variable>();
+            AddVariables(all, GlobalVariables);
+            if (Boards != null)
+            {
+                foreach (var board in Boards)
+                {
+                    AddVariables(all, board.Variables);
+                }
+            }
+            if (Components != null)
+            {
+                foreach (var component in Components)
+                {
+                    AddVariables(all, component.Variables);
+                }
+            }
+            return all;
+        }
+
+        private static void AddVariables(List<Variable> all, List<Variable> variables)
+        {
+            if (variables != null)
+            {
+                all.AddRange(variables);
+            }
         }
 
         /// <summary>
@@ -192,7 +214,7 @@ namespace Arcweave.Project
                 Debug.LogError($"Global variable with name '{name}' not found.");
                 return false;
             }
-            variable.Value = value;
+            variable.Value = variable.ToDeclaredType(value);
             return true;
         }
 
@@ -212,7 +234,7 @@ namespace Arcweave.Project
                 return false;
             }
 
-            variable.Value = value;
+            variable.Value = variable.ToDeclaredType(value);
             return true;
         }
 
@@ -221,6 +243,7 @@ namespace Arcweave.Project
         /// <summary>
         /// Sets the value of a variable by Arcweave variable id.
         /// This is used internally when Arcscript applies state changes and when saved state is restored.
+        /// The value is converted to the variable's declared type, eg. 5 to 5.0 for a float variable.
         /// </summary>
         public bool SetVariableById(string id, object value)
         {
@@ -231,7 +254,7 @@ namespace Arcweave.Project
                 Debug.LogError($"Variable with ID '{id}' not found.");
                 return false;
             }
-            variable.Value = value;
+            variable.Value = variable.ToDeclaredType(value);
             return true;
         }
 
@@ -257,6 +280,17 @@ namespace Arcweave.Project
         public void LoadVariables(string save)
         {
             State.VariableState[] variableStates = State.FromJson(save).GetVariables();
+            // Built for each load, so it can't go out of date and every saved variable is found without a new search.
+            var variablesById = new Dictionary<string, Variable>();
+            foreach (var variable in GetAllVariables())
+            {
+                // The first variable with an id wins, as in SetVariableById.
+                if (variable.Id != null)
+                {
+                    variablesById.TryAdd(variable.Id, variable);
+                }
+            }
+
             foreach (var variableState in variableStates)
             {
                 var type = System.Type.GetType(variableState.type);
@@ -266,7 +300,12 @@ namespace Arcweave.Project
                 if ( type == typeof(double) ) { value = double.Parse(variableState.value, System.Globalization.CultureInfo.InvariantCulture); }
                 if ( type == typeof(bool) ) { value = bool.Parse(variableState.value); }
 
-                SetVariableById(variableState.id, value);
+                if (variableState.id == null || !variablesById.TryGetValue(variableState.id, out var savedVariable))
+                {
+                    Debug.LogError($"Variable with ID '{variableState.id}' not found.");
+                    continue;
+                }
+                savedVariable.Value = savedVariable.ToDeclaredType(value);
             }
         }
 
@@ -309,7 +348,7 @@ namespace Arcweave.Project
             {
                 foreach (var element in board.Nodes.OfType<Element>())
                 {
-                    if (element.Visits > 0)
+                    if (element.Visits > 0 && element.Id != null)
                     {
                         visitDictionary[element.Id] = element.Visits;
                     }
@@ -358,7 +397,7 @@ namespace Arcweave.Project
 #region Snapshots
 
         ///<summary>
-        /// Captures the current variable values and visit counts into the snapshot, without serializing them.
+        /// Captures the current variable values and visit counts into the snapshot.
         /// The snapshot is cleared first, so the same instance can be reused. Turn it into save strings with
         /// SaveVariables(snapshot) and SaveVisits(snapshot) only when a save is actually made.
         ///</summary>
@@ -374,6 +413,40 @@ namespace Arcweave.Project
             }
             CollectVisits(snapshot.visits);
             snapshot.project = this;
+        }
+
+        ///<summary>
+        /// Puts back the variable values and visit counts captured in the snapshot, by direct assignment and
+        /// without serializing them. Elements that had no visits when the snapshot was captured go back to 0.
+        ///</summary>
+        internal void RestoreState(StateSnapshot snapshot)
+        {
+            EnsureSnapshotOfThisProject(snapshot);
+            for (var i = 0; i < snapshot.variables.Count; i++)
+            {
+                snapshot.variables[i].Value = snapshot.values[i];
+            }
+            RestoreVisits(snapshot.visits);
+        }
+
+        private void RestoreVisits(Dictionary<string, int> visits)
+        {
+            if (Boards == null)
+            {
+                return;
+            }
+            foreach (var board in Boards)
+            {
+                foreach (var element in board.Nodes.OfType<Element>())
+                {
+                    var count = 0;
+                    if (element.Id != null)
+                    {
+                        visits.TryGetValue(element.Id, out count);
+                    }
+                    element.Visits = count;
+                }
+            }
         }
 
         ///<summary>Same as SaveVariables(), but with the values held by a snapshot captured from this project.</summary>

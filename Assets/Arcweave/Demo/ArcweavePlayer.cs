@@ -517,7 +517,7 @@ namespace Arcweave
             }
             catch (System.Exception rollbackError)
             {
-                // The previous state can be unparsable too (e.g. game code set 1.5 on an int variable).
+                // The previous state can be unparsable too (e.g. game code set null on an int variable).
                 // Never leave the project half-loaded: fall back to its default state.
                 Debug.LogWarning($"[ArcweavePlayer] Could not restore the state from before the load ({rollbackError.Message}). The project was reset to its default state.");
                 InitializeProject();

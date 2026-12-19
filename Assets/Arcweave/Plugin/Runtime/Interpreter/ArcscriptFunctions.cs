@@ -123,11 +123,11 @@ namespace Arcweave.Interpreter
 
         public object Roll(IList<object> args) {
             Expression e = args[0] as Expression;
-            int maxRoll = (int)e.Value;
+            int maxRoll = ToInteger(e.Value);
             int numRolls = 1;
             if ( args.Count == 2 ) {
                 Expression e2 = args[1] as Expression;
-                numRolls = (int)e2.Value;
+                numRolls = ToInteger(e2.Value);
             }
             int sum = 0;
             for ( int i = 0; i < numRolls; i++ ) {
@@ -135,6 +135,20 @@ namespace Arcweave.Interpreter
                 sum += oneRoll;
             }
             return sum;
+        }
+
+        ///<summary>Returns an int, or a double without a fractional part (eg. the result of 4 / 2), as an int.</summary>
+        private static int ToInteger(object value)
+        {
+            if (value is int integer)
+            {
+                return integer;
+            }
+            if (value is double number && number >= int.MinValue && number <= int.MaxValue && Math.Floor(number) == number)
+            {
+                return (int)number;
+            }
+            throw new InvalidOperationException($"roll() needs integer arguments, but got {new Expression(value)}.");
         }
 
         public object Show(IList<object> args) {
@@ -181,6 +195,10 @@ namespace Arcweave.Interpreter
 
         public object Round(IList<object> args) {
             Expression e = args[0] as Expression;
+            if (e.Value is int integer)
+            {
+                return integer;
+            }
             double n = (double)e.Value;
             return (int)Math.Round(n);
         }
