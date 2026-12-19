@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Web imports now send an `X-Arcweave-Client` header with the plugin version and Unity version, for example `unity-plugin/4.0.1 (Unity 6000.0.1f1)`, when they download the project json. It contains nothing about the project or the user. Added `ArcweavePluginInfo.Version`, which must match the first version in this changelog.
+
 ### Fixed
 
 - Fixed double variables losing precision when saved and loaded. `SaveVariables` wrote them with 15 significant digits on Unity's runtimes, so a value such as `0.1 + 0.2` came back as `0.3`, and an Arcscript condition like `x == 0.1 + 0.2` could take a different branch. This happened on every `SaveVariables`/`LoadVariables` round trip, including snapshot saves, and on every `GetOptions()` call. Doubles are now written with 17 significant digits, which round-trips every value. Existing saves still load, but digits already lost can't be recovered. Double values saved in `ArcweaveProjectAsset` files also use 17 digits, so the asset may show changes in version control the next time Unity saves it.
