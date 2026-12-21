@@ -404,6 +404,7 @@ namespace Arcweave
             for ( var attempt = 1; ; attempt++ ) {
                 using ( var request = UnityWebRequest.Get(url) ) {
                     request.SetRequestHeader("Authorization", string.Format("Bearer {0}", apiKey));
+                    request.SetRequestHeader(ArcweavePluginInfo.ClientHeader, ArcweavePluginInfo.ClientHeaderValue);
                     // Makes authentication errors respond with 401 instead of redirecting to the login page
                     request.SetRequestHeader("Accept", "application/json");
                     var operation = request.SendWebRequest();

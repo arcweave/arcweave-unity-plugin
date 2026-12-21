@@ -27,14 +27,9 @@ jobs:
         if: github.event_name == 'release'
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          # Unity has no version file, so the first "## " section of the changelog is the version.
-          # An "Unreleased" section above it fails the check: rename it to the version first.
-          section=$(sed -n '/^## /{ s/^##[[:space:]]*//; s/[[:space:]]*$//; p; q; }' Changelog.md)
-          [[ "$section" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]] ||
-            { echo "The first section of Changelog.md is \"$section\", which is not a version. Rename it to the release's version." >&2; exit 1; }
-          [ "v$section" = "$TAG" ] ||
-            { echo "The first section of Changelog.md is $section, but the release is $TAG" >&2; exit 1; }
+        # An "Unreleased" section above the version fails the check: rename it to the version first.
+        # The Check version workflow runs the same check, without the tag, on pull requests and pushes.
+        run: bash .github/scripts/check-version.sh "$TAG"
 
       - name: Build packages
         run: bash .github/scripts/build-release-packages.sh HEAD dist
