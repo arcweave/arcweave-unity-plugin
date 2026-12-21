@@ -6,7 +6,11 @@ Steps for publishing a new version of the plugin on GitHub and the Unity Asset S
 
 - [ ] Merge every pull request that should ship in this version.
 - [ ] Pick the version number following [Semantic Versioning](https://semver.org/): major for breaking changes, minor for new features or deprecations, patch for fixes only.
-- [ ] Open a pull request titled `chore: release vX.Y.Z` that renames `## Unreleased` in `Changelog.md` to `## X.Y.Z`, and merge it into `main`.
+- [ ] Open a pull request titled `chore: release vX.Y.Z` that:
+  - renames `## Unreleased` in `Changelog.md` to `## X.Y.Z`;
+  - sets `Version` in [ArcweavePluginInfo.cs](Assets/Arcweave/Plugin/Runtime/ArcweavePluginInfo.cs) to `"X.Y.Z"`, and the example version in its `ClientHeaderValue` comment. The plugin sends this version to Arcweave's web API.
+
+  The [Check version](.github/workflows/check-version.yml) workflow fails the pull request if the two versions differ. Merge it into `main` once it passes.
 
 ## 2. Publish the GitHub release
 
