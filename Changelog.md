@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Web imports now send an `X-Arcweave-Client` header with the plugin version and Unity version, for example `unity-plugin/4.0.1 (Unity 6000.0.1f1)`, when they download the project json. It contains nothing about the project or the user. Added `ArcweavePluginInfo.Version`, which must match the first version in this changelog.
+- Web imports now send an `X-Arcweave-Client` header with the plugin version and Unity version, for example `unity-plugin/4.0.1 (Unity 6000.0.1f1)`, on the project json request and on every media file download. It contains nothing about the project or the user. Added `ArcweavePluginInfo.Version`, which must match the first version in this changelog.
 
 ### Fixed
 

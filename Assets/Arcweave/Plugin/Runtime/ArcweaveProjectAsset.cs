@@ -245,7 +245,7 @@ namespace Arcweave
             try {
                 request.SetRequestHeader("Authorization", string.Format("Bearer {0}", apiKey));
                 request.SetRequestHeader("Accept", "application/json");
-                request.SetRequestHeader(ArcweavePluginInfo.CLIENT_HEADER, ArcweavePluginInfo.ClientHeaderValue);
+                request.SetRequestHeader(ArcweavePluginInfo.ClientHeader, ArcweavePluginInfo.ClientHeaderValue);
                 requestOperation = request.SendWebRequest();
             }
             catch {

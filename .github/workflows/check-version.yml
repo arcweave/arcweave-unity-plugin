@@ -1,0 +1,31 @@
+name: Check version
+
+# Fails a pull request or push as soon as the first section of Changelog.md is a version that
+# ArcweavePluginInfo.Version doesn't match, so the mismatch is caught before a release is
+# published rather than by the Release packages workflow, after the release is already Latest.
+
+on:
+  pull_request:
+    paths:
+      - Changelog.md
+      - Assets/Arcweave/Plugin/Runtime/ArcweavePluginInfo.cs
+      - .github/scripts/check-version.sh
+      - .github/workflows/check-version.yml
+  push:
+    branches: [main]
+    paths:
+      - Changelog.md
+      - Assets/Arcweave/Plugin/Runtime/ArcweavePluginInfo.cs
+      - .github/scripts/check-version.sh
+      - .github/workflows/check-version.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check ArcweavePluginInfo.Version matches the changelog
+        run: bash .github/scripts/check-version.sh
