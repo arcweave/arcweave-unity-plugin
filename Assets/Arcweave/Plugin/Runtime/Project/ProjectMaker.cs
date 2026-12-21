@@ -34,7 +34,7 @@ namespace Arcweave.Project
         private Dictionary<string, Attribute> attributes;
         private Dictionary<string, Variable> variables;
         private Dictionary<string, Note> notes;
-        private HashSet<string> reportedMissing = new HashSet<string>();
+        private readonly HashSet<string> reportedMissing = new HashSet<string>();
 
         public ProjectMaker(string json, ArcweaveProjectAsset projectAsset) {
 
@@ -91,20 +91,26 @@ namespace Arcweave.Project
         }
 
         //connections and jumpers can lead to nodes that exist but are not on an imported board, eg. when an export leaves out some boards
-        void DetachTargetsOutsideBoards(HashSet<INode> boardNodes) {
+        void DetachTargetsOutsideBoards(HashSet<INode> boardNodes)
+        {
             // Connections and jumpers that are not on an imported board can't be reached, so only the ones that are matter
-            foreach ( var connection in connections.Values ) {
+            foreach ( var connection in connections.Values )
+            {
                 if ( connection.Source != null && !boardNodes.Contains(connection.Source) ) { continue; }
-                if ( connection.Target == null ) {
+                if ( connection.Target == null )
+                {
                     Debug.LogWarning($"Arcweave import: connection '{connection.Id}' has no target, so it leads nowhere.");
                 }
-                else if ( !boardNodes.Contains(connection.Target) ) {
+                else if ( !boardNodes.Contains(connection.Target) )
+                {
                     Debug.LogWarning($"Arcweave import: connection '{connection.Id}' leads to '{connection.Target.Id}', which is not on any imported board, so it leads nowhere.");
                     connection.Set(connection.RawLabel, connection.Source, null);
                 }
             }
-            foreach ( var jumper in boardNodes.OfType<Jumper>() ) {
-                if ( jumper.Target != null && !boardNodes.Contains(jumper.Target) ) {
+            foreach ( var jumper in boardNodes.OfType<Jumper>() )
+            {
+                if ( jumper.Target != null && !boardNodes.Contains(jumper.Target) )
+                {
                     Debug.LogWarning($"Arcweave import: jumper '{jumper.Id}' leads to '{jumper.Target.Id}', which is not on any imported board, so it leads nowhere.");
                     jumper.Set(jumper.Id, jumper.Pos, null);
                 }
@@ -155,7 +161,8 @@ namespace Arcweave.Project
             foreach ( var key in GetList(jboards, id, "notes") ) { AddIfNotNull(boardNotes, TryMakeNote(GetId(key))); }
 
             var boardAttributes = new List<Attribute>();
-            foreach ( var attributeid in GetList(jboards, id, "attributes") ) {
+            foreach ( var attributeid in GetList(jboards, id, "attributes") )
+            {
                 AddIfNotNull(boardAttributes, TryMakeAttribute(GetId(attributeid)));
             }
 
@@ -237,7 +244,8 @@ namespace Arcweave.Project
                 var pos = GetPos(GetProp(jbranches, id, "x"), GetProp(jbranches, id, "y"));
                 var conditions = new List<Condition>();
                 var ifConditionid = GetProp(jbranches, id, "conditions.ifCondition")?.AsString;
-                if ( string.IsNullOrEmpty(ifConditionid) ) {
+                if ( string.IsNullOrEmpty(ifConditionid) )
+                {
                     Debug.LogWarning($"Arcweave import: branch '{id}' has no if condition.");
                 }
                 AddIfNotNull(conditions, TryMakeCondition(ifConditionid));
@@ -383,7 +391,8 @@ namespace Arcweave.Project
             var jvalue = GetProp(jvariables, id, "value");
             var cType = GetProp(jvariables, id, "cType")?.AsString;
 
-            if ( jvalue == null ) {
+            if ( jvalue == null )
+            {
                 Debug.LogWarning($"Arcweave import: variable '{name}' has no value, so it starts with the default value of its type.");
             }
 
@@ -461,16 +470,20 @@ namespace Arcweave.Project
         ///----------------------------------------------------------------------------------------------
 
         //...
-        Cover MakeCover(fsData source, string id) {
+        Cover MakeCover(fsData source, string id)
+        {
             var file = GetProp(source, id, "assets.cover.file")?.AsString;
-            if ( !string.IsNullOrEmpty(file) ) {
+            if ( !string.IsNullOrEmpty(file) )
+            {
                 return new Cover(Cover.Type.Image, file);
             }
 
             var assetId = GetProp(source, id, "assets.cover.id")?.AsString;
-            if ( !string.IsNullOrEmpty(assetId) ) {
+            if ( !string.IsNullOrEmpty(assetId) )
+            {
                 var assetName = GetProp(jproject, "assets." + assetId + ".name")?.AsString;
-                if ( string.IsNullOrEmpty(assetName) ) {
+                if ( string.IsNullOrEmpty(assetName) )
+                {
                     Debug.LogWarning($"Arcweave import: the cover of '{id}' uses asset '{assetId}', which was not found in the project's assets, so it has no cover.");
                     return null;
                 }
@@ -478,7 +491,8 @@ namespace Arcweave.Project
             }
 
             var url = GetProp(source, id, "assets.cover.url")?.AsString;
-            if ( !string.IsNullOrEmpty(url) ) {
+            if ( !string.IsNullOrEmpty(url) )
+            {
                 return new Cover(Cover.Type.Youtube, url);
             }
 
@@ -521,13 +535,14 @@ namespace Arcweave.Project
             float volume = GetFloat(GetProp(jproject, "assets." + asset + ".volume"), 1f, $"volume of audio asset {asset}");
             return new AudioAsset(audioId, mode, asset, delay, name, volume);
         }
-        ///----------------------------------------------------------------------------------------------
+        ///-------------------------------------------------- Helper functions ----------------------------------------
 
         //...
         fsData GetProp(fsData source, string id, string propertyPath) => GetProp(source, id + '.' + propertyPath);
 
         //missing and null properties are both returned as null
-        fsData GetProp(fsData source, string propertyPath) {
+        fsData GetProp(fsData source, string propertyPath)
+        {
             var result = source[propertyPath];
             return result == null || result.IsNull ? null : result;
         }
@@ -539,7 +554,8 @@ namespace Arcweave.Project
         }
 
         //a top level collection of the project, eg. "elements", treated as empty when missing
-        fsData GetCollection(string key) {
+        fsData GetCollection(string key)
+        {
             var result = GetProp(jproject, key);
             return result != null && result.IsDictionary ? result : new fsData(new Dictionary<string, fsData>());
         }
@@ -548,16 +564,19 @@ namespace Arcweave.Project
         static string GetId(fsData entry) => entry != null && entry.IsString ? entry.AsString : null;
 
         //an id can point to an item that is not in the project, eg. an element of a board that was left out of the export
-        bool Exists(fsData source, string id, string kind) {
+        bool Exists(fsData source, string id, string kind)
+        {
             if ( GetProp(source, id) != null ) { return true; }
             // An item can be referenced many times, eg. by every jumper to an element of a board that was left out
-            if ( reportedMissing.Add(kind + ' ' + id) ) {
+            if ( reportedMissing.Add(kind + ' ' + id) )
+            {
                 Debug.LogWarning($"Arcweave import: {kind} '{id}' was not found in the project, so it is skipped.");
             }
             return false;
         }
 
-        static void AddIfNotNull<T>(List<T> list, T item) where T : class {
+        static void AddIfNotNull<T>(List<T> list, T item) where T : class
+        {
             if ( item != null ) { list.Add(item); }
         }
 
@@ -573,7 +592,8 @@ namespace Arcweave.Project
         //missing coordinates default to 0
         UnityEngine.Vector2Int GetPos(fsData x, fsData y) => new UnityEngine.Vector2Int(GetCoordinate(x), GetCoordinate(y));
 
-        static int GetCoordinate(fsData value) {
+        static int GetCoordinate(fsData value)
+        {
             if ( value == null ) { return 0; }
             return value.Type == fsDataType.Double ? (int)value.AsDouble : (int)value.AsInt64;
         }

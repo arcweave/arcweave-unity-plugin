@@ -128,7 +128,8 @@ namespace Arcweave.Tests
                 "element 'ghost-element'", "jumper 'ghost-jumper'", "note 'ghost-note'", "attribute 'ghost-board-attribute'",
                 "connection 'ghost-connection'", "component 'ghost-component'", "attribute 'ghost-attribute'",
                 "condition 'ghost-condition'", "condition 'ghost-else-if'", "element 'ghost-target'",
-                "connection 'to-nowhere' has no target", "asset 'ghost-asset'" } ) {
+                "connection 'to-nowhere' has no target", "asset 'ghost-asset'" } )
+            {
                 Assert.That(warnings, Has.Some.Contains(warning));
             }
             // 'ghost-target' is referenced by both the jumper and 'to-nowhere', but reported once
