@@ -247,7 +247,7 @@ namespace Arcweave.Project
         /// </summary>
         public bool SetVariableById(string id, object value)
         {
-            var variable = GetAllVariables().FirstOrDefault(x => x.Id == id);
+            var variable = FindVariableById(id);
 
             if (variable == null)
             {
@@ -256,6 +256,45 @@ namespace Arcweave.Project
             }
             variable.Value = variable.ToDeclaredType(value);
             return true;
+        }
+
+        /// <summary>
+        /// Searches globals, then boards, then components, in GetAllVariables order, and stops at the first match.
+        /// It doesn't build a list, so Arcscript assignments and resets don't allocate one for each variable.
+        /// </summary>
+        /// <param name="id"> Id of the element to search for</param>
+        /// <returns> Variable found on the list or null</returns>
+        private Variable FindVariableById(string id)
+        {
+            var variable = FindInList(GlobalVariables, id);
+            if (variable != null) { return variable; }
+            if (Boards != null)
+            {
+                foreach (var board in Boards)
+                {
+                    variable = FindInList(board.Variables, id);
+                    if (variable != null) { return variable; }
+                }
+            }
+            if (Components != null)
+            {
+                foreach (var component in Components)
+                {
+                    variable = FindInList(component.Variables, id);
+                    if (variable != null) { return variable; }
+                }
+            }
+            return null;
+        }
+
+        private static Variable FindInList(List<Variable> variables, string id)
+        {
+            if (variables == null) { return null; }
+            foreach (var variable in variables)
+            {
+                if (variable.Id == id) { return variable; }
+            }
+            return null;
         }
 
         ///----------------------------------------------------------------------------------------------
@@ -293,6 +332,13 @@ namespace Arcweave.Project
 
             foreach (var variableState in variableStates)
             {
+                // Checked before parsing, so a variable removed from the project can't fail the load with an old value.
+                if (variableState.id == null || !variablesById.TryGetValue(variableState.id, out var savedVariable))
+                {
+                    Debug.LogError($"Variable with ID '{variableState.id}' not found.");
+                    continue;
+                }
+
                 var type = System.Type.GetType(variableState.type);
                 object value = null;
                 if (type == typeof(string)) { value = variableState.value; }
@@ -300,11 +346,6 @@ namespace Arcweave.Project
                 if ( type == typeof(double) ) { value = double.Parse(variableState.value, System.Globalization.CultureInfo.InvariantCulture); }
                 if ( type == typeof(bool) ) { value = bool.Parse(variableState.value); }
 
-                if (variableState.id == null || !variablesById.TryGetValue(variableState.id, out var savedVariable))
-                {
-                    Debug.LogError($"Variable with ID '{variableState.id}' not found.");
-                    continue;
-                }
                 savedVariable.Value = savedVariable.ToDeclaredType(value);
             }
         }
