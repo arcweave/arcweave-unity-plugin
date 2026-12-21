@@ -16,15 +16,32 @@ namespace Arcweave.Project
         public bool hasOptions => hasPaths && ( Paths.Count > 1 || !string.IsNullOrEmpty(Paths[0].label) );
 
         ///<summary>Make a state object by provided Element.</summary>
-        public Options(Element element) {
+        public Options(Element element)
+        {
             Element = element;
+            // An element without outputs has no paths. Return before touching the project, which is
+            // null until Project.Initialize() runs.
+            if (element.Outputs == null || element.Outputs.Count == 0)
+            {
+                Paths = null;
+                return;
+            }
+
+            var project = element.Project;
+            var startState = new StateSnapshot();
+            project.CaptureState(startState);
             var validPaths = new List<Path>();
             foreach ( var output in element.Outputs )
             {
-                var save = Element.Project.SaveVariables();
-                var path = output.ResolvePath(new Path());
-                if ( path != null && path.isValid ) { validPaths.Add(path); }
-                Element.Project.LoadVariables(save);
+                try
+                {
+                    var path = output.ResolvePath(new Path());
+                    if ( path != null && path.isValid ) { validPaths.Add(path); }
+                }
+                finally
+                {
+                    project.RestoreState(startState);
+                }
             }
             Paths = validPaths.Count > 0 ? validPaths : null;
 
