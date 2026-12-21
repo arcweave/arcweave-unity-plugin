@@ -45,7 +45,7 @@ Tests run in the user's open Unity Editor through the `com.unity.pipeline` packa
    If it reports errors, fix them before running tests: a failed compile runs the old code.
 3. Run the fixture for the code you changed first:
    ```bash
-   unity command --project-path . test run --mode editor --filter Arcweave.Tests.<Fixture>
+   unity command --project-path . --timeout 600 test run --mode editor --filter Arcweave.Tests.<Fixture>
    ```
 4. Then run the whole EditMode suite and report only the totals and the failures:
    ```bash

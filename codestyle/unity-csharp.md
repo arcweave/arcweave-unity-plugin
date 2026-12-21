@@ -26,7 +26,9 @@ diffs stay small and reviewable.
 - Indent with 4 spaces, with no tabs. Use one statement per line.
 - Use block-scoped `namespace Arcweave.X { ... }` (Unity's C# version doesn't support file-scoped
   namespaces). Namespaces don't follow the full folder path, so use the existing ones and don't
-  create names like `Arcweave.Plugin.Runtime`:
+  create names like `Arcweave.Plugin.Runtime`. The table gives the namespace for new files; a few
+  existing files differ (`Demo/Handlers/ArcweaveSaveHandler.cs` is in the global namespace, and
+  `Runtime/INode.cs` and `Runtime/Interpreter/Nodes.cs` are legacy exceptions):
 
   | Folder | Namespace |
   |---|---|
@@ -109,8 +111,9 @@ diffs stay small and reviewable.
   data by field name, so renaming loses the saved values in existing assets and scenes.
 - **Renaming a serialized auto-property needs the backing field's name.** With
   `[field: SerializeField]` or `[field: SerializeReference]`, Unity saves the data as
-  `<OldName>k__BackingField`. `[FormerlySerializedAs("OldName")]` doesn't match it, and the saved
-  data is lost without any error.
+  `<OldName>k__BackingField`. `[FormerlySerializedAs("OldName")]` without `field:` doesn't
+  compile on an auto-property (`CS0592`), and `[field: FormerlySerializedAs("OldName")]` compiles
+  but doesn't match the backing field, so the saved data is lost without any error.
 
   ```csharp
   // Renamed from "boards" to "Boards"

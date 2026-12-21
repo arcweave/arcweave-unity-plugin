@@ -76,7 +76,8 @@ Do only what was asked. Only opening a PR pushes commits.
 2. Check that no open PR exists for the branch: `gh pr view --json number,state,title,url`. Only
    `"state": "OPEN"` counts: for a reused branch name the command can return an old merged or
    closed PR, which you ignore. If an open one exists, report it instead of opening another.
-3. Show the user the commits that will be published (`git log --oneline origin/main..HEAD`), then
-   push: `git push -u origin <branch>`.
+3. Run `git fetch origin main` so `origin/main` is current, then show the user the commits that
+   will be published (`git log --oneline origin/main..HEAD`). Wait for the user to confirm, unless
+   they already said to push without asking, then push: `git push -u origin <branch>`.
 4. Open it: `gh pr create --base main --title "type: topic" --body-file <file>`.
 5. Report the PR URL.
