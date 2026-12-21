@@ -82,3 +82,6 @@ crashlytics-build.properties
 .DS_Store
 
 /[Aa]ssets/Arcweave/Demo/project.json*
+# Local logs and editor settings
+/*.log
+.vscode/

@@ -200,29 +200,6 @@ namespace Arcweave.Tests
             Assert.That(board.NodeWithID<Element>("start").GetOptions().Paths.Single().TargetElement, Is.SameAs(board.NodeWithID<Element>("end")));
         }
 
-        [TestCase(@"""boards"": {}", TestName = "StartingElementWithoutBoardsFailsWithAClearMessage")]
-        [TestCase(@"""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [] } }", TestName = "StartingElementThatIsNotOnABoardFailsWithAClearMessage")]
-        public void StartingElementThatIsNotOnAnImportedBoardFailsWithAClearMessage(string boards)
-        {
-            var json = @"{ ""name"": ""Left Out Start"", ""startingElement"": ""start"", " + boards + @",
-                ""elements"": { ""start"": { ""x"": 0, ""y"": 0, ""title"": ""Start"" } } }";
-
-            var exception = Assert.Throws<InvalidOperationException>(() => Import(json));
-            Assert.That(exception.Message, Is.EqualTo("The project's starting element 'start' is not on any imported board."));
-        }
-
-        [TestCase(@"null", "The project has no starting element", TestName = "ProjectWithoutAStartingElementFailsWithAClearMessage")]
-        [TestCase(@"""ghost""", "The project's starting element 'ghost' was not found", TestName = "ProjectWithAMissingStartingElementFailsWithAClearMessage")]
-        public void ProjectWithoutAStartingElementFailsWithAClearMessage(string startingElement, string message)
-        {
-            var json = @"{ ""name"": ""No Start"", ""startingElement"": " + startingElement + @",
-                ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start""] } },
-                ""elements"": { ""start"": { ""x"": 0, ""y"": 0, ""title"": ""Start"" } } }";
-
-            var exception = Assert.Throws<InvalidOperationException>(() => Import(json));
-            Assert.That(exception.Message, Does.StartWith(message));
-        }
-
         private static Arcweave.Project.Project Import(string json) => new ProjectMaker(json, null).MakeProject();
     }
 }

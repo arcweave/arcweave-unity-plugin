@@ -65,14 +65,6 @@ namespace Arcweave.Project
 
         public Project MakeProject() {
             var name = GetProp(jproject, "name")?.AsString;
-            var startElementid = GetProp(jproject, "startingElement")?.AsString;
-            if ( string.IsNullOrEmpty(startElementid) ) {
-                throw new System.InvalidOperationException("The project has no starting element. Set one in Arcweave and import again.");
-            }
-            var startElement = TryMakeElement(startElementid);
-            if ( startElement == null ) {
-                throw new System.InvalidOperationException($"The project's starting element '{startElementid}' was not found in the project.");
-            }
             var projBoards = new List<Board>();
             var projComponents = new List<Component>();
             var projVariables = new List<Variable>();
@@ -80,12 +72,10 @@ namespace Arcweave.Project
                 var board = TryMakeBoard(key);
                 if ( board != null ) { projBoards.Add(board); } //null = has children or missing
             }
+            var startElement = FindStartingElement(projBoards);
 
-            // Only nodes on an imported board are initialized, so the story must not start or lead anywhere else
+            // Only nodes on an imported board are initialized, so the story must not lead anywhere else
             var boardNodes = new HashSet<INode>(projBoards.SelectMany(board => board.Nodes));
-            if ( !boardNodes.Contains(startElement) ) {
-                throw new System.InvalidOperationException($"The project's starting element '{startElementid}' is not on any imported board.");
-            }
             DetachTargetsOutsideBoards(boardNodes);
 
             foreach ( var key in jcomponents.AsDictionary.Keys ) {
@@ -119,6 +109,26 @@ namespace Arcweave.Project
                     jumper.Set(jumper.Id, jumper.Pos, null);
                 }
             }
+        }
+
+        //A project can have no starting element, or one that was deleted. Its StartingElement is null then, instead of failing the import.
+        //It is looked up on the imported boards, since only their nodes are initialized, eg. an export of some boards can leave out the starting element's board.
+        Element FindStartingElement(List<Board> projBoards) {
+            var jid = jproject["startingElement"];
+            var id = jid != null && jid.IsString ? jid.AsString : null;
+            if ( string.IsNullOrEmpty(id) ) {
+                Debug.LogWarning("Arcweave import: the project has no starting element. Set one in Arcweave to play it.");
+                return null;
+            }
+            if ( !jelements.AsDictionary.TryGetValue(id, out var jelement) || jelement == null || !jelement.IsDictionary ) {
+                Debug.LogWarning($"Arcweave import: the project's starting element '{id}' was not found in the project. Set one in Arcweave to play it.");
+                return null;
+            }
+            var element = projBoards.Select(board => board.ElementWithID(id)).FirstOrDefault(found => found != null);
+            if ( element == null ) {
+                Debug.LogWarning($"Arcweave import: the project's starting element '{id}' is not on any imported board. Set one in Arcweave to play it.");
+            }
+            return element;
         }
 
         ///----------------------------------------------------------------------------------------------
@@ -498,12 +508,7 @@ namespace Arcweave.Project
             var audioId = GetProp(audioEntry, "id")?.AsString;
             var mode = GetProp(audioEntry, "mode")?.AsString;
             string asset = GetProp(audioEntry, "asset")?.AsString;
-            var delayProp = GetProp(audioEntry, "delay");
-            float delay = 0f;
-            if (delayProp != null)
-            {
-                delay = delayProp.Type == fsDataType.Double ? (float)delayProp.AsDouble : (float)delayProp.AsInt64;
-            }
+            float delay = GetFloat(GetProp(audioEntry, "delay"), 0f, $"delay of audio {audioId}");
 
             if (string.IsNullOrEmpty(asset))
             {
@@ -513,12 +518,7 @@ namespace Arcweave.Project
             }
             // Name and volume are stored in "assets" so we look for them using the "asset" value, which is the id of the audio asset
             var name = GetProp(jproject, "assets." + asset + ".name")?.AsString;
-            var volumeProp = GetProp(jproject, "assets." + asset + ".volume");
-            float volume = 1f;
-            if (volumeProp != null)
-            {
-                volume = volumeProp.Type == fsDataType.Double ? (float)volumeProp.AsDouble : (float)volumeProp.AsInt64;
-            }
+            float volume = GetFloat(GetProp(jproject, "assets." + asset + ".volume"), 1f, $"volume of audio asset {asset}");
             return new AudioAsset(audioId, mode, asset, delay, name, volume);
         }
         ///----------------------------------------------------------------------------------------------
@@ -576,6 +576,22 @@ namespace Arcweave.Project
         static int GetCoordinate(fsData value) {
             if ( value == null ) { return 0; }
             return value.Type == fsDataType.Double ? (int)value.AsDouble : (int)value.AsInt64;
+        }
+
+        //exports may write numbers as strings (eg. "delay": "1200"), so those are parsed too.
+        //missing or null values use the fallback, and values that are not numbers are reported and use it too.
+        float GetFloat(fsData value, float fallback, string description)
+        {
+            if ( value == null || value.IsNull ) { return fallback; }
+            if ( value.Type == fsDataType.Double ) { return (float)value.AsDouble; }
+            if ( value.Type == fsDataType.Int64 ) { return value.AsInt64; }
+            if ( value.Type == fsDataType.String &&
+                float.TryParse(value.AsString, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed) &&
+                !float.IsNaN(parsed) && !float.IsInfinity(parsed) ) {
+                return parsed;
+            }
+            Debug.LogWarning($"Ignoring the {description}, which is not a number: {value}");
+            return fallback;
         }
     }
 }
