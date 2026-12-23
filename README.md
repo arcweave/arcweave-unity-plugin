@@ -51,7 +51,7 @@ Alternatively, download [`ArcweaveForUnity.zip`](https://github.com/arcweave/arc
 Version 4.0 has breaking changes. Check these after upgrading (the [changelog](Changelog.md) has the full list):
 
 1. **Your UI runs each element's script twice.** `ArcweavePlayer` now calls `RunContentScript()` itself, before raising `onElementEnter`. If your `onElementEnter` handler still calls `e.RunContentScript()`, as the 3.x demo UI and README did, remove that call and only read `e.RuntimeContent`. Otherwise every script runs twice, for example `gold = gold + 10` adds 20. Nothing fails to compile, so search your code for `RunContentScript`.
-2. **Saving needs a save handler.** Add an `ArcweaveSaveHandler` component to your scene and assign it to the **Save Handler** field of your `ArcweavePlayer`, as the demo scene does. Without one, saving and loading only log a warning. Replace the obsolete `Save()`, `Load()` and `ArcweavePlayer.SAVE_KEY` with `RequestSave()`, `RequestLoad()` and `ArcweaveSaveHandler.SAVE_KEY`.
+2. **Saving needs a save handler.** Add an `ArcweaveSaveHandler` component to your scene and assign it to the **Save Handler** field of your `ArcweavePlayer`, as the demo scene does. Without one, saving and loading only log a warning. Replace the obsolete `Save()`, `Load()` and `ArcweavePlayer.SAVE_KEY` with `RequestSave()`, `RequestLoad()` and the player's `SaveKey`.
 3. **Saves from 3.x can't be loaded.** The new saves also store visit counts, so older saves are not recognized and players start a new playthrough.
 4. **The API key is no longer saved in the project asset.** If you import from the web:
    - Each developer enters their own key in the project asset's inspector, which saves it in their copy of the project, or sets the `ARCWEAVE_API_KEY` environment variable. See [Where the API Key Is Saved](#where-the-api-key-is-saved).
@@ -730,18 +730,23 @@ Event-driven narrative player (demo helper class).
 | `void ResetVariables()` | Resets all project variables to their default values and clears saved state |
 | `bool ResetSave()` | Clears saved data without resetting the in-memory project; returns true if a complete save existed |
 | `bool HasSave()` | Returns true if a save file exists |
+| `string SaveKey` | The key the player saves under: `ArcweaveSaveHandler.SaveKeyFor()` with the `SaveId` of its project asset |
 
-For compatibility, the obsolete `ArcweavePlayer.Save()`, `Load()`, and `SAVE_KEY` remain available. Use `RequestSave()`, `RequestLoad()`, and `ArcweaveSaveHandler.SAVE_KEY` in new code. Saving and loading require an assigned save handler.
+For compatibility, the obsolete `ArcweavePlayer.Save()`, `Load()`, and `SAVE_KEY` remain available. Use `RequestSave()`, `RequestLoad()`, and `SaveKey` in new code. Saving and loading require an assigned save handler.
 
 # ArcweaveSaveHandler Methods
 
 | Method | Description |
 |--------|-------------|
-| `bool HandleSaveRequest(string elementId, string variables, string visits, bool writeToDiskNow = true)` | Stores the game state. With `writeToDiskNow` false the disk write is postponed (see below) |
+| `static string SaveKeyFor(string saveId)` | The save key of a project asset's `SaveId`: `arcweave_save.<saveId>` |
+| `bool HandleSaveRequest(string saveKey, string elementId, string variables, string visits, bool writeToDiskNow = true)` | Stores the game state under `saveKey`. With `writeToDiskNow` false the disk write is postponed (see below) |
 | `void WriteToDisk()` | Writes PlayerPrefs to disk now, including a postponed save |
-| `bool HandleLoadRequest(out string elementId, out string variables, out string visits)` | Handles loading game state |
-| `void ResetSave()` | Clears all saved data |
-| `bool HasSave()` | Returns true if save data exists |
+| `bool HandleLoadRequest(string saveKey, out string elementId, out string variables, out string visits)` | Reads the game state stored under `saveKey` |
+| `void ResetSave(string saveKey)` | Deletes the save stored under `saveKey` |
+| `bool HasSave(string saveKey)` | Returns true if a complete save is stored under `saveKey` |
+| `bool MoveSave(string fromSaveKey, string toSaveKey)` | Moves a complete save to another key, replacing any save there |
+
+The methods without a `saveKey` parameter (`HandleSaveRequest(elementId, ...)`, `HandleLoadRequest(out ...)`, `ResetSave()` and `HasSave()`) and `ArcweaveSaveHandler.SAVE_KEY` are obsolete. They use the old key shared by every project, which `ArcweavePlayer` no longer saves under, so they don't see or clear its saves. Use the player's `RequestSave()`, `RequestLoad()`, `HasSave()` and `ResetSave()` instead: they also move a save made by an earlier version to the project's key first, which the methods with a `saveKey` parameter don't.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -749,6 +754,8 @@ For compatibility, the obsolete `ArcweavePlayer.Save()`, `Load()`, and `SAVE_KEY
 
 ### Saving and loading
 
+- Each project asset has its own save, under a key made from its **Save Id** (`ArcweaveProjectAsset.SaveId`), so players of different projects don't load or overwrite each other's saves, even when they share a save handler. The Save Id is shown in the project asset's inspector. The editor sets it to the asset's GUID, so renaming or moving the asset keeps its save, and a duplicated asset gets its own id. Type the same id in several project assets to share their save, for example one asset per language of a project. Changing the id leaves the saves made with the previous one behind. An asset created from code, with `ScriptableObject.CreateInstance`, has no id until you set one, and uses its name.
+- Saves made by earlier versions are stored under one key shared by every project. The first time a player looks for its save, it moves that save to its own key if the saved element is in its project. A save from another project is left for that project's player.
 - A save stores the current element, and the variables and visit counts as they were **when that element was entered** (before its visit was counted and its content script ran). Loading restores them and enters the element again, so the visit count and the script replay exactly as the first time and the same dialogue is shown.
 - Variables and visits changed by your own code while an element is on screen are not part of a save made at that point.
 - If `aw.Project` is replaced while the player exists (`ImportProjectAsync()`, Import in the inspector), the player initializes the new project the next time it starts.
@@ -850,7 +857,7 @@ project.Initialize();
 **Solution:**
 - Ensure `saveHandler` is assigned on the `ArcweavePlayer` and that you called `RequestSave()` (or use `AutoSaveAlways`) before loading
 - PlayerPrefs persists between sessions - use `PlayerPrefs.DeleteAll()` to clear if testing
-- Check the save keys exist: `arcweave_save_currentElement`, `arcweave_save_variables` and `arcweave_save_visits` (`HasSave()` needs all three)
+- Check the save keys exist: `arcweave_save.<Save Id>_currentElement`, `_variables` and `_visits` (`HasSave()` needs all three), where `<Save Id>` is the one shown in the project asset's inspector. Saves from earlier versions use `arcweave_save_currentElement`, `arcweave_save_variables` and `arcweave_save_visits` until a player of their project moves them
 
 ### Import button is disabled?
 

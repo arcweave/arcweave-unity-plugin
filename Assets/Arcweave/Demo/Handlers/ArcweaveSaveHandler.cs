@@ -4,7 +4,21 @@ using UnityEngine;
 
 public class ArcweaveSaveHandler : MonoBehaviour
 {
-    public const string SAVE_KEY = "arcweave_save";
+    // The key of saves made before each project had its own save, shared by every project, and the prefix of the
+    // save keys of projects.
+    internal const string LegacySaveKey = "arcweave_save";
+
+    /// <summary>The key shared by every project, which the obsolete methods without a saveKey parameter use.</summary>
+    [System.Obsolete("Every project shares this key, and ArcweavePlayer no longer saves under it. Use ArcweavePlayer.SaveKey, the key a player saves under.")]
+    public const string SAVE_KEY = LegacySaveKey;
+
+    /// <summary>
+    /// The save key of a project: arcweave_save.&lt;saveId&gt;. ArcweavePlayer passes the SaveId of its project asset.
+    /// </summary>
+    public static string SaveKeyFor(string saveId)
+    {
+        return LegacySaveKey + "." + saveId;
+    }
 
     [SerializeField, Tooltip("Activate to print debug logs for save handler")]
     private bool debug = false;
@@ -55,24 +69,39 @@ public class ArcweaveSaveHandler : MonoBehaviour
     }
 #endregion
 
-    /// <summary>
-    /// Stores the save in PlayerPrefs. With writeToDiskNow false the disk write (PlayerPrefs.Save, a slow synchronous
-    /// write) is postponed and batched with later saves: it happens within maxSecondsBeforeDiskWrite, or earlier
-    /// when the app is paused, loses focus or quits, or the handler is disabled. A disabled handler writes right away.
-    /// </summary>
+    /// <summary>Stores the save under the old key shared by every project, which ArcweavePlayer no longer saves under.</summary>
+    [System.Obsolete("Saves under the old key shared by every project, which ArcweavePlayer no longer uses. Use ArcweavePlayer.RequestSave().")]
     public bool HandleSaveRequest(string elementId, string variables, string visits, bool writeToDiskNow = true)
+    {
+        return HandleSaveRequest(LegacySaveKey, elementId, variables, visits, writeToDiskNow);
+    }
+
+    /// <summary>
+    /// Stores the save in PlayerPrefs under the given save key (see <see cref="SaveKeyFor"/>). With writeToDiskNow false
+    /// the disk write (PlayerPrefs.Save, a slow synchronous write) is postponed and batched with later saves: it happens
+    /// within maxSecondsBeforeDiskWrite, or earlier when the app is paused, loses focus or quits, or the handler is disabled.
+    /// A disabled handler writes right away.
+    /// </summary>
+    public bool HandleSaveRequest(string saveKey, string elementId, string variables, string visits, bool writeToDiskNow = true)
     {
         if(debug)
         {
-            Debug.Log($"[ArcweaveSaveHandler] HandleSaveRequest() - ElementID: {elementId}, writeToDiskNow: {writeToDiskNow}");
+            Debug.Log($"[ArcweaveSaveHandler] HandleSaveRequest() - Key: {saveKey}, ElementID: {elementId}, writeToDiskNow: {writeToDiskNow}");
             Debug.Log($"[ArcweaveSaveHandler] Variables to save: {variables}");
             Debug.Log($"[ArcweaveSaveHandler] Visits to save: {visits}");
         }
 
-        PlayerPrefs.SetString(SAVE_KEY + "_currentElement", elementId);
-        PlayerPrefs.SetString(SAVE_KEY + "_variables", variables);
-        PlayerPrefs.SetString(SAVE_KEY + "_visits", visits);
+        PlayerPrefs.SetString(saveKey + "_currentElement", elementId);
+        PlayerPrefs.SetString(saveKey + "_variables", variables);
+        PlayerPrefs.SetString(saveKey + "_visits", visits);
 
+        ScheduleDiskWrite(writeToDiskNow);
+        return true;
+    }
+
+    // Writes PlayerPrefs to disk now, or within maxSecondsBeforeDiskWrite.
+    private void ScheduleDiskWrite(bool writeToDiskNow)
+    {
         // A disabled handler has no Update to write a postponed save later, so it writes right away.
         if (writeToDiskNow || !isActiveAndEnabled)
         {
@@ -83,8 +112,6 @@ public class ArcweaveSaveHandler : MonoBehaviour
             hasUnwrittenSave = true;
             unwrittenSince = Time.unscaledTime;
         }
-
-        return true;
     }
 
     /// <summary>Writes PlayerPrefs to disk now, including any save that was postponed.</summary>
@@ -100,26 +127,34 @@ public class ArcweaveSaveHandler : MonoBehaviour
     }
 
 
+    /// <summary>Reads the save stored under the old key shared by every project, which ArcweavePlayer no longer saves under.</summary>
+    [System.Obsolete("Reads the old key shared by every project, which ArcweavePlayer no longer uses. Use ArcweavePlayer.RequestLoad().")]
     public bool HandleLoadRequest(out string elementId, out string variables, out string visits)
+    {
+        return HandleLoadRequest(LegacySaveKey, out elementId, out variables, out visits);
+    }
+
+    /// <summary>Reads the save stored under the given save key. See <see cref="SaveKeyFor"/>.</summary>
+    public bool HandleLoadRequest(string saveKey, out string elementId, out string variables, out string visits)
     {
         if (debug)
         {
-            Debug.Log("[ArcweaveSaveHandler] HandleLoadRequest() called");
+            Debug.Log($"[ArcweaveSaveHandler] HandleLoadRequest() called - Key: {saveKey}");
         }
 
         elementId = null;
         variables = null;
         visits = null;
 
-        if (!HasSave())
+        if (!HasSave(saveKey))
         {
             Debug.LogWarning("[ArcweaveSaveHandler] No saved state found");
             return false;
         }
 
-        elementId = PlayerPrefs.GetString(SAVE_KEY + "_currentElement");
-        variables = PlayerPrefs.GetString(SAVE_KEY + "_variables");
-        visits = PlayerPrefs.GetString(SAVE_KEY + "_visits");
+        elementId = PlayerPrefs.GetString(saveKey + "_currentElement");
+        variables = PlayerPrefs.GetString(saveKey + "_variables");
+        visits = PlayerPrefs.GetString(saveKey + "_visits");
 
         if (debug)
         {
@@ -135,11 +170,17 @@ public class ArcweaveSaveHandler : MonoBehaviour
         return true;
     }
 
+    /// <summary>Deletes the save stored under the old key shared by every project, not the saves of ArcweavePlayer.</summary>
+    [System.Obsolete("Deletes the save under the old key shared by every project, not ArcweavePlayer's save. Use ArcweavePlayer.ResetSave().")]
     public void ResetSave()
     {
-        PlayerPrefs.DeleteKey(SAVE_KEY + "_currentElement");
-        PlayerPrefs.DeleteKey(SAVE_KEY + "_variables");
-        PlayerPrefs.DeleteKey(SAVE_KEY + "_visits");
+        ResetSave(LegacySaveKey);
+    }
+
+    /// <summary>Deletes the save stored under the given save key. See <see cref="SaveKeyFor"/>.</summary>
+    public void ResetSave(string saveKey)
+    {
+        DeleteKeys(saveKey);
         WriteToDisk();
 
         if (debug)
@@ -148,17 +189,54 @@ public class ArcweaveSaveHandler : MonoBehaviour
         }
     }
 
+    /// <summary>True when a complete save is stored under the old key shared by every project. Ignores the saves of ArcweavePlayer.</summary>
+    [System.Obsolete("Checks the old key shared by every project, not ArcweavePlayer's save. Use ArcweavePlayer.HasSave().")]
     public bool HasSave()
     {
-         if (!PlayerPrefs.HasKey(SAVE_KEY + "_currentElement")
-            || !PlayerPrefs.HasKey(SAVE_KEY + "_variables")
-            || !PlayerPrefs.HasKey(SAVE_KEY + "_visits")
-           )
+        return HasSave(LegacySaveKey);
+    }
+
+    /// <summary>True when a complete save is stored under the given save key. See <see cref="SaveKeyFor"/>.</summary>
+    public bool HasSave(string saveKey)
+    {
+        return PlayerPrefs.HasKey(saveKey + "_currentElement")
+            && PlayerPrefs.HasKey(saveKey + "_variables")
+            && PlayerPrefs.HasKey(saveKey + "_visits");
+    }
+
+    /// <summary>
+    /// Moves a complete save from one save key to another, replacing any save there, and deletes it from the first.
+    /// Returns false, and changes nothing, if there is no complete save to move. Moving a save to its own key keeps it.
+    /// The disk write is postponed, as for an autosave.
+    /// </summary>
+    public bool MoveSave(string fromSaveKey, string toSaveKey)
+    {
+        if (!HasSave(fromSaveKey))
         {
             return false;
         }
+        if (string.Equals(fromSaveKey, toSaveKey, System.StringComparison.Ordinal))
+        {
+            return true;
+        }
 
+        PlayerPrefs.SetString(toSaveKey + "_currentElement", PlayerPrefs.GetString(fromSaveKey + "_currentElement"));
+        PlayerPrefs.SetString(toSaveKey + "_variables", PlayerPrefs.GetString(fromSaveKey + "_variables"));
+        PlayerPrefs.SetString(toSaveKey + "_visits", PlayerPrefs.GetString(fromSaveKey + "_visits"));
+        DeleteKeys(fromSaveKey);
+        ScheduleDiskWrite(false);
+
+        if (debug)
+        {
+            Debug.Log($"[ArcweaveSaveHandler] Save moved from {fromSaveKey} to {toSaveKey}");
+        }
         return true;
     }
 
+    private static void DeleteKeys(string saveKey)
+    {
+        PlayerPrefs.DeleteKey(saveKey + "_currentElement");
+        PlayerPrefs.DeleteKey(saveKey + "_variables");
+        PlayerPrefs.DeleteKey(saveKey + "_visits");
+    }
 }
