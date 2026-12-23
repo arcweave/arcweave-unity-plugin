@@ -78,7 +78,8 @@ namespace Arcweave
                 await ImportProjectAsync();
             }
             catch ( Exception e ) {
-                Debug.LogError("Arcweave project import failed: " + e.Message);
+                // The whole exception (type, message, stack trace and inner exceptions) is logged, so the console shows where the import failed
+                Debug.LogError("Arcweave project import failed: " + e, this);
                 if ( onError != null ) { onError(e.Message); }
                 return;
             }
