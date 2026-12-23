@@ -50,8 +50,15 @@ namespace Arcweave.Project
             Paths = validPaths.Count > 0 ? validPaths : null;
 
             //NOTE: Trick to keep the aw player behaviour same in regards to single outputs
-            if ( Paths != null && Paths.Count == 1 ) {
-                if (Paths[0].label == Paths[0].TargetElement.Title ) {
+            if (Paths != null && Paths.Count == 1)
+            {
+                var pathLabel = Paths[0].label;
+                var targetTitle = Paths[0].TargetElement.Title;
+                var comparableLabel = project.RichTextTarget == RichTextTarget.TextMeshPro
+                    ? Utils.StripTextMeshProOnlyTags(pathLabel)
+                    : pathLabel;
+                if (comparableLabel == targetTitle)
+                {
                     Paths[0].label = null;
                 }
             }
@@ -73,7 +80,7 @@ namespace Arcweave.Project
                 {
                     var i = new AwInterpreter(TargetElement.Project, TargetElement.Id);
                     var output = i.RunScript(TargetElement.Title);
-                    return Utils.CleanString(output.Output);
+                    return Utils.CleanString(output.Output, TargetElement.Project.RichTextTarget);
                 }
 
                 return null;
