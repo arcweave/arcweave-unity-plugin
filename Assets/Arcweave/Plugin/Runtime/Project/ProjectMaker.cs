@@ -36,6 +36,7 @@ namespace Arcweave.Project
         private Dictionary<string, Note> notes;
         private readonly HashSet<string> reportedMissing = new HashSet<string>();
         private readonly HashSet<string> missingMediaAssetIds = new HashSet<string>();
+        private bool hasMissingMediaOwners;
 
         public ProjectMaker(string json, ArcweaveProjectAsset projectAsset)
         {
@@ -121,6 +122,10 @@ namespace Arcweave.Project
             if (missingMediaAssetIds.Count > 0)
             {
                 result.MissingMediaAssetIds = new HashSet<string>(missingMediaAssetIds);
+            }
+            if (hasMissingMediaOwners)
+            {
+                result.HasMissingMediaOwners = true;
             }
             return result;
         }
@@ -861,6 +866,10 @@ namespace Arcweave.Project
             {
                 return true;
             }
+            if (kind == "board" || kind == "element" || kind == "component")
+            {
+                hasMissingMediaOwners = true;
+            }
             WarnMissing(kind, id, $"Arcweave import: {kind} '{id}' was not found in the project, so it is skipped.");
             return false;
         }
@@ -935,11 +944,16 @@ namespace Arcweave.Project
             {
                 return fallback;
             }
-            if (value.Type == fsDataType.Int64)
+            if (value.Type == fsDataType.Int64 && value.AsInt64 >= int.MinValue && value.AsInt64 <= int.MaxValue)
             {
                 return (int)value.AsInt64;
             }
-            if (value.Type == fsDataType.Double && !double.IsNaN(value.AsDouble) && !double.IsInfinity(value.AsDouble))
+            if (value.Type == fsDataType.Double &&
+                !double.IsNaN(value.AsDouble) &&
+                !double.IsInfinity(value.AsDouble) &&
+                System.Math.Truncate(value.AsDouble) == value.AsDouble &&
+                value.AsDouble >= int.MinValue &&
+                value.AsDouble <= int.MaxValue)
             {
                 return (int)value.AsDouble;
             }

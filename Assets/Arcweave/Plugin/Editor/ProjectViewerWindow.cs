@@ -224,6 +224,7 @@ namespace Arcweave
         //...
         void DrawNodes() {
 
+            _nodeRects.Clear();
             System.Action delayDraw = null;
 
             foreach ( var node in project.Boards[_currentBoardIndex].Nodes ) {
@@ -291,22 +292,7 @@ namespace Arcweave
                 if ( node is Branch ) {
 
                     var b = node as Branch;
-                    string content = string.Empty;
-                    for ( var i = 0; i < b.Conditions.Count; i++ ) {
-                        if (b.Conditions[i] == null)
-                        {
-                            continue;
-                        }
-                        var script = b.Conditions[i].Script;
-                        script = string.IsNullOrEmpty(script) ? "..." : Interpreter.Utils.CleanString(script);
-                        if ( i == 0 ) {
-                            content += "<b><color=#eeeeee>if</color></b> " + script;
-                        } else if ( i == b.Conditions.Count - 1 ) {
-                            content += "\n\n<b><color=#eeeeee>else</color></b>";
-                        } else {
-                            content += "\n\n<b><color=#eeeeee>elseIf</color></b> " + script;
-                        }
-                    }
+                    var content = FormatBranchContent(b);
 
                     var size = _contentStyle.CalcSize(new GUIContent(content));
                     size.x = Mathf.Max(size.x, 200);
@@ -320,8 +306,9 @@ namespace Arcweave
                         GUI.DrawTexture(rect, Texture2D.whiteTexture);
                         GUI.color = GetThemeColor(b.colorTheme);
                         GUI.DrawTexture(new Rect(rect.x, rect.y, 10, rect.height), Texture2D.whiteTexture);
-                        for ( var i = 1; i < b.Conditions.Count; i++ ) {
-                            var sep = new Rect(rect.x, rect.y + 0 + ( ( rect.height / b.Conditions.Count ) * i ), rect.width, 1);
+                        var conditionCount = b.Conditions != null ? b.Conditions.Count : 0;
+                        for ( var i = 1; i < conditionCount; i++ ) {
+                            var sep = new Rect(rect.x, rect.y + 0 + ( ( rect.height / conditionCount ) * i ), rect.width, 1);
                             GUI.DrawTexture(sep, Texture2D.whiteTexture);
                         }
                         GUI.color = Color.white;
@@ -452,6 +439,38 @@ namespace Arcweave
                 return color;
             }
             return COLOR_THEMES["default"];
+        }
+
+        private static string FormatBranchContent(Branch branch)
+        {
+            if (branch.Conditions == null || branch.Conditions.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var content = string.Empty;
+            for (var i = 0; i < branch.Conditions.Count; i++)
+            {
+                var condition = branch.Conditions[i];
+                if (condition == null)
+                {
+                    continue;
+                }
+                var script = string.IsNullOrEmpty(condition.Script) ? "..." : Interpreter.Utils.CleanString(condition.Script);
+                if (i == 0)
+                {
+                    content += "<b><color=#eeeeee>if</color></b> " + script;
+                }
+                else if (i == branch.Conditions.Count - 1)
+                {
+                    content += "\n\n<b><color=#eeeeee>else</color></b>";
+                }
+                else
+                {
+                    content += "\n\n<b><color=#eeeeee>elseIf</color></b> " + script;
+                }
+            }
+            return content;
         }
 
         ///----------------------------------------------------------------------------------------------

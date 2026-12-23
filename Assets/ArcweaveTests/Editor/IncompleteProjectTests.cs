@@ -326,14 +326,19 @@ namespace Arcweave.Tests
                 ""connections"": {
                     ""to-bad-branch"": { ""sourceid"": ""start"", ""sourceType"": ""elements"", ""targetid"": ""start"", ""targetType"": ""branches"" }
                 },
+                ""components"": { ""hero"": { ""name"": ""Hero"", ""customId"": ""hero"" } },
                 ""variables"": {
                     ""int-float"": { ""name"": ""num"", ""type"": ""integer"", ""value"": 5.0 },
+                    ""int-frac"": { ""name"": ""frac"", ""type"": ""integer"", ""value"": 2.7 },
+                    ""int-big"": { ""name"": ""big"", ""type"": ""integer"", ""value"": 2147483648 },
+                    ""valid-comp-var"": { ""name"": ""stamina"", ""type"": ""integer"", ""value"": 10, ""cType"": ""components"", ""cId"": ""hero"" },
                     ""comp-var"": { ""name"": ""orphan"", ""type"": ""integer"", ""value"": 1, ""cType"": ""components"", ""cId"": ""missing-comp"" }
                 }
             }");
 
             var board = project.Boards.Single();
             var start = board.NodeWithID<Element>("start");
+            var hero = project.Components.Single(component => component.Id == "hero");
             Assert.That(start.Pos, Is.EqualTo(new Vector2Int(120, 0)));
             // Falls back to cover url when cover id is missing from assets.
             Assert.That(start.cover, Is.Not.Null);
@@ -345,6 +350,17 @@ namespace Arcweave.Tests
             Assert.That(board.NodeWithID<Jumper>("jumper").Target, Is.Null);
             Assert.That(start.Outputs.Single().Target, Is.Null);
             Assert.That(project.GetVariable("num").Value, Is.EqualTo(5));
+            // Fractional and out-of-range numbers fall back to 0 with a warning.
+            Assert.That(project.GetVariable("frac").Value, Is.EqualTo(0));
+            Assert.That(project.GetVariable("big").Value, Is.EqualTo(0));
+            Assert.That(warnings, Has.Some.Contains("value of variable 'frac'"));
+            Assert.That(warnings, Has.Some.Contains("value of variable 'big'"));
+            // Valid component scope attaches to the component and does not become global.
+            var stamina = project.GetVariable("stamina", "hero");
+            Assert.That(stamina, Is.Not.Null);
+            Assert.That(stamina.Value, Is.EqualTo(10));
+            Assert.That(stamina.Parent, Is.SameAs(hero));
+            Assert.That(project.GetVariable("stamina"), Is.Null);
             // Missing component scope does not turn into a global variable.
             Assert.That(project.GetVariable("orphan"), Is.Null);
         }
@@ -467,6 +483,20 @@ namespace Arcweave.Tests
                     secondImport.GetAwaiter().GetResult();
 
                     Assert.That(File.Exists(mediaPath), Is.True, "Incomplete export must not delete previously downloaded media.");
+                    Assert.That(AssetDatabase.AssetPathToGUID(mediaPath), Is.EqualTo(mediaGuid));
+
+                    // Reimport where 'elements' itself is omitted while the board still references 'start'.
+                    asset.projectJson = @"{
+                        ""name"": ""Media Preservation Test"",
+                        ""startingElement"": ""start"",
+                        ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start""] } },
+                        ""assets"": { ""cover-asset"": { ""name"": ""Cover.png"", ""type"": ""image"" } }
+                    }";
+                    var thirdImport = asset.ImportProjectAsync();
+                    yield return WaitUntil(() => thirdImport.IsCompleted);
+                    thirdImport.GetAwaiter().GetResult();
+
+                    Assert.That(File.Exists(mediaPath), Is.True, "Export omitting referenced elements must not delete previously downloaded media.");
                     Assert.That(AssetDatabase.AssetPathToGUID(mediaPath), Is.EqualTo(mediaGuid));
                 }
                 finally

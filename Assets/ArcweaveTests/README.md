@@ -46,7 +46,7 @@ Every test that imports from web uses `TemporaryUserSettings`, which points the 
 
 ## Incomplete project tests
 
-`Arcweave.Tests.IncompleteProjectTests` imports projects with `null` values, missing top-level collections, and ids of items that are not in the project, as when an export leaves out some boards. They check that these are skipped with a warning reported once per missing item, that empty folders are still skipped, that connections and jumpers to items that are not on an imported board lead nowhere, and that the remaining paths of the story still resolve. A missing starting element is covered by the starting element tests below.
+`Arcweave.Tests.IncompleteProjectTests` imports projects with `null` values, missing optional top-level collections, wrong scalar types, and ids of items that are not in the project, as when an export leaves out some boards. They check that invalid JSON envelopes still fail import and keep the previous project, that missing references are skipped with a warning reported once per missing item, that empty and root folders are still skipped, that connections and jumpers to items that are not on an imported board lead nowhere, that runtime null guards and Project Viewer helpers tolerate detached targets and missing themes, that incomplete web re-imports preserve previously downloaded media, and that the remaining paths of the story still resolve. A missing starting element is covered by the starting element tests below.
 
 ## Audio numbers tests
 
