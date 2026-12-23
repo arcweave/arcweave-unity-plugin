@@ -204,14 +204,31 @@ public class ArcweaveSaveHandler : MonoBehaviour
             && PlayerPrefs.HasKey(saveKey + "_visits");
     }
 
+    // True when any part of a save is stored under the key, eg. a save made before visits were saved.
+    internal bool HasAnySaveKey(string saveKey)
+    {
+        return PlayerPrefs.HasKey(saveKey + "_currentElement")
+            || PlayerPrefs.HasKey(saveKey + "_variables")
+            || PlayerPrefs.HasKey(saveKey + "_visits");
+    }
+
+    // True when the save under the key is complete and has the element and variables HandleLoadRequest needs.
+    private bool HasLoadableSave(string saveKey)
+    {
+        return HasSave(saveKey)
+            && !string.IsNullOrEmpty(PlayerPrefs.GetString(saveKey + "_currentElement"))
+            && !string.IsNullOrEmpty(PlayerPrefs.GetString(saveKey + "_variables"));
+    }
+
     /// <summary>
-    /// Moves a complete save from one save key to another, replacing any save there, and deletes it from the first.
-    /// Returns false, and changes nothing, if there is no complete save to move. Moving a save to its own key keeps it.
-    /// The disk write is postponed, as for an autosave.
+    /// Moves a save from one save key to another, replacing any save there, and deletes it from the first.
+    /// Returns false, and changes nothing, if there is no save that HandleLoadRequest could load (complete, with an
+    /// element and variables), so a valid save is never replaced by one that can't be loaded. Moving a save to its own
+    /// key keeps it. The disk write is postponed, as for an autosave.
     /// </summary>
     public bool MoveSave(string fromSaveKey, string toSaveKey)
     {
-        if (!HasSave(fromSaveKey))
+        if (!HasLoadableSave(fromSaveKey))
         {
             return false;
         }

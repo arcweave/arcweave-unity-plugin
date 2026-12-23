@@ -106,6 +106,9 @@ namespace Arcweave
                 }
 
                 anyHandler = true;
+                // A project asset duplicated without being selected still has the original's save id until it
+                // gets its own, and would delete the original project's save.
+                ArcweaveSaveIds.AssignAndSave(selectedPlayer.aw);
                 if (selectedPlayer.ResetSave())
                 {
                     resetCount++;

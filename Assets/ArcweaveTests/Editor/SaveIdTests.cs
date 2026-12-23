@@ -75,6 +75,106 @@ namespace Arcweave.Tests
         }
 
         [Test]
+        public void PastedIdOfAnotherAssetIsKept()
+        {
+            // Eg. Story_EN shipped with its generated id, and Story_FR shares its save
+            ArcweaveSaveIds.Assign(asset);
+            var other = CreateAsset("Other.asset");
+            ArcweaveSaveIds.Assign(other);
+
+            other.SaveId = asset.SaveId;
+
+            Assert.That(ArcweaveSaveIds.Assign(other), Is.False);
+            ArcweaveSaveIds.AssignAll();
+            Assert.That(other.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
+            Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
+        }
+
+        [Test]
+        public void ClearedIdIsSetToTheAssetGuidAgain()
+        {
+            asset.SaveId = "my-story";
+
+            asset.SaveId = " ";
+
+            Assert.That(ArcweaveSaveIds.Assign(asset), Is.True);
+            Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
+        }
+
+        [Test]
+        public void DuplicateOfDeletedAssetKeepsItsSaveId()
+        {
+            ArcweaveSaveIds.Assign(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            var originalId = asset.SaveId;
+            var copyPath = temporaryFolder + "/Copy.asset";
+            AssetDatabase.CopyAsset(assetPath, copyPath);
+            AssetDatabase.DeleteAsset(assetPath);
+            var copy = AssetDatabase.LoadAssetAtPath<ArcweaveProjectAsset>(copyPath);
+
+            Assert.That(ArcweaveSaveIds.Assign(copy), Is.True, "The copy takes over the id");
+
+            Assert.That(copy.SaveId, Is.EqualTo(originalId), "Nothing else uses the id, so the saves made with it still load");
+            var secondCopyPath = temporaryFolder + "/SecondCopy.asset";
+            AssetDatabase.SaveAssetIfDirty(copy);
+            AssetDatabase.CopyAsset(copyPath, secondCopyPath);
+            var secondCopy = AssetDatabase.LoadAssetAtPath<ArcweaveProjectAsset>(secondCopyPath);
+            Assert.That(ArcweaveSaveIds.Assign(secondCopy), Is.True);
+            Assert.That(secondCopy.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(secondCopyPath)), "A copy of it gets its own id");
+        }
+
+        [Test]
+        public void AssignAllGivesEveryAssetItsOwnSaveIdAndSavesIt()
+        {
+            ArcweaveSaveIds.Assign(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            var copyPath = temporaryFolder + "/Copy.asset";
+            AssetDatabase.CopyAsset(assetPath, copyPath);
+            var copy = AssetDatabase.LoadAssetAtPath<ArcweaveProjectAsset>(copyPath);
+
+            ArcweaveSaveIds.AssignAll();
+
+            Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
+            Assert.That(copy.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(copyPath)));
+            Assert.That(EditorUtility.IsDirty(copy), Is.False, "The changed asset is saved");
+        }
+
+        [Test]
+        public void AssetsInOneFileGetDifferentSaveIds()
+        {
+            var subAsset = ScriptableObject.CreateInstance<ArcweaveProjectAsset>();
+            subAsset.name = "Sub";
+            AssetDatabase.AddObjectToAsset(subAsset, asset);
+            AssetDatabase.SaveAssets();
+
+            ArcweaveSaveIds.AssignAll();
+
+            Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
+            Assert.That(subAsset.SaveId, Does.StartWith(AssetDatabase.AssetPathToGUID(assetPath) + "."));
+            Assert.That(subAsset.SaveId, Is.Not.EqualTo(asset.SaveId));
+        }
+
+        [Test]
+        public void IdSavedBeforeIdsHadOwnersIsKept()
+        {
+            // Saved by an earlier build of this change, which had no owner
+            var guid = AssetDatabase.AssetPathToGUID(assetPath);
+            asset.saveId = guid;
+
+            Assert.That(ArcweaveSaveIds.Assign(asset), Is.True, "The id is marked as the asset's own");
+
+            Assert.That(asset.SaveId, Is.EqualTo(guid));
+            Assert.That(ArcweaveSaveIds.Assign(asset), Is.False);
+        }
+
+        private ArcweaveProjectAsset CreateAsset(string fileName)
+        {
+            var created = ScriptableObject.CreateInstance<ArcweaveProjectAsset>();
+            AssetDatabase.CreateAsset(created, temporaryFolder + "/" + fileName);
+            return created;
+        }
+
+        [Test]
         public void AssetCreatedFromCodeUsesItsName()
         {
             var created = ScriptableObject.CreateInstance<ArcweaveProjectAsset>();

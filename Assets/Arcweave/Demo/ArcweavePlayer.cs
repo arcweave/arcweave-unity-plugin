@@ -621,7 +621,7 @@ namespace Arcweave
             NoSave,
             ThisProject,
             OtherProject,
-            // Incomplete: no project can load it.
+            // Incomplete (eg. made before visits were saved) or empty: no project can load it.
             Unusable,
             // This player's project isn't imported yet, so its elements can't be checked.
             Unknown,
@@ -631,9 +631,13 @@ namespace Arcweave
         private LegacySaveOwner FindLegacySaveOwner()
         {
             var legacyKey = ArcweaveSaveHandler.LegacySaveKey;
-            if (!saveHandler.HasSave(legacyKey))
+            if (!saveHandler.HasAnySaveKey(legacyKey))
             {
                 return LegacySaveOwner.NoSave;
+            }
+            if (!saveHandler.HasSave(legacyKey))
+            {
+                return LegacySaveOwner.Unusable;
             }
             if (aw == null || aw.Project == null || aw.Project.Boards == null)
             {
@@ -682,14 +686,14 @@ namespace Arcweave
         }
 
         /// <summary>
-        /// Resets also delete the save under the old shared key, unless it belongs to another project, so it can't be
-        /// moved in and resumed later. While the project isn't imported, it is deleted as resets did before each
-        /// project had its own save. Returns true if it was deleted.
+        /// Resets also delete the save under the old shared key if it belongs to this project, so it can't be moved in
+        /// and resumed later, or if it is incomplete. While the project isn't imported (or no project is assigned), its
+        /// owner is unknown, so the save is kept: it may be another project's. Returns true if it was deleted.
         /// </summary>
         private bool ResetLegacySaveIfOurs()
         {
             var owner = FindLegacySaveOwner();
-            if (owner == LegacySaveOwner.NoSave || owner == LegacySaveOwner.OtherProject)
+            if (owner != LegacySaveOwner.ThisProject && owner != LegacySaveOwner.Unusable)
             {
                 return false;
             }

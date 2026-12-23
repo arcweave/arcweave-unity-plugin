@@ -42,14 +42,15 @@ namespace Arcweave
         }
 
         private const string SaveIdTooltip = "ArcweavePlayer saves this project under a key made from this id, so projects with different ids keep separate saves. " +
-            "It is set to the asset's GUID, and a duplicated asset gets its own. Type the same id in several assets, eg. one per language of a project, to share their saves. " +
+            "It is set to the asset's GUID, and a duplicated asset gets its own. Type or paste the same id in several assets, eg. one per language of a project, to share their saves. " +
             "Changing it leaves the saves made with the previous id behind.";
 
         void DrawSaveId()
         {
             EditorGUI.BeginChangeCheck();
             var saveId = EditorGUILayout.DelayedTextField(new GUIContent("Save Id", SaveIdTooltip), aw.saveId);
-            if ( EditorGUI.EndChangeCheck() )
+            // Confirming the field without changing it keeps a generated id generated
+            if ( EditorGUI.EndChangeCheck() && saveId.Trim() != aw.saveId )
             {
                 Undo.RecordObject(aw, "Change Save Id");
                 aw.SaveId = saveId;
