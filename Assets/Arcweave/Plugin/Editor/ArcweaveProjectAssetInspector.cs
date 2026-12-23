@@ -38,6 +38,25 @@ namespace Arcweave
         private void OnEnable()
         {
             foldoutKeyPrefix = "Arcweave.ProjectAssetInspector." + AssetDatabase.GetAssetPath(target) + ".";
+            ArcweaveSaveIds.Assign(aw);
+        }
+
+        private const string SaveIdTooltip = "ArcweavePlayer saves this project under a key made from this id, so projects with different ids keep separate saves. " +
+            "It is set to the asset's GUID, and a duplicated asset gets its own. Type the same id in several assets, eg. one per language of a project, to share their saves. " +
+            "Changing it leaves the saves made with the previous id behind.";
+
+        void DrawSaveId()
+        {
+            EditorGUI.BeginChangeCheck();
+            var saveId = EditorGUILayout.DelayedTextField(new GUIContent("Save Id", SaveIdTooltip), aw.saveId);
+            if ( EditorGUI.EndChangeCheck() )
+            {
+                Undo.RecordObject(aw, "Change Save Id");
+                aw.SaveId = saveId;
+                // An empty id gets the asset's GUID again
+                ArcweaveSaveIds.Assign(aw);
+                EditorUtility.SetDirty(aw);
+            }
         }
 
         // Boards and components that have variables, found once per project instead of on every repaint.
@@ -173,6 +192,8 @@ namespace Arcweave
                     if ( EditorGUI.EndChangeCheck() ) { EditorUtility.SetDirty(aw); }
                 }
             }
+
+            DrawSaveId();
 
             GUI.enabled = !isImporting && ( fromJson || fromWeb );
             if ( GUILayout.Button(text) ) {

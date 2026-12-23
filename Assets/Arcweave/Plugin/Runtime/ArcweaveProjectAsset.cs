@@ -45,6 +45,18 @@ namespace Arcweave
                 this.guid = guid;
             }
         }
+        [SerializeField, HideInInspector] internal string saveId = "";
+
+        ///<summary>Identifies the saves of this project asset: ArcweavePlayer saves under a key made from it, so assets with
+        /// different ids don't share or overwrite each other's saves. In the editor an empty id is set to the asset's GUID,
+        /// and a duplicated asset gets its own GUID. Set the same id on several assets, eg. one per language of a project,
+        /// to share their saves. Returns the asset's name while the id is empty, eg. for an asset created from code.</summary>
+        public string SaveId
+        {
+            get { return string.IsNullOrEmpty(saveId) ? name : saveId; }
+            set { saveId = value == null ? "" : value.Trim(); }
+        }
+
         [SerializeField, HideInInspector] internal string mediaOwnerGuid = "";
         [SerializeField, HideInInspector] internal string mediaFolderGuid = "";
         [SerializeField, HideInInspector] internal List<DownloadedMedia> downloadedMedia = new List<DownloadedMedia>();
