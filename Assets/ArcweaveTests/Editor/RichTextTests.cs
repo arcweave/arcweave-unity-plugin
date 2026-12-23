@@ -29,6 +29,8 @@ namespace Arcweave.Tests
         [TestCase("<pre><code>x = 1</code></pre><p>After</p>", Code + "x = 1</color>\nAfter", TestName = "LegacyCode")]
         [TestCase("<p>Hi <span class=\"mention\" data-id=\"1\">Hero</span></p>", "Hi Hero", TestName = "LegacyMention")]
         [TestCase("<p>Hi <span data-label=\"x<y\">Hero</span></p>", "Hi Hero", TestName = "LegacyLessThanInAttribute")]
+        [TestCase("<p><color=red>Danger</color> <size=40>Big</size> <o:p>Hi</o:p> <my-tag>Ok</my-tag><!-- note --></p>", "Danger Big Hi Ok", TestName = "LegacyUnsupportedTagsAndComments")]
+        [TestCase("<p><b/>x<i/>y</p>", "xy", TestName = "LegacySelfClosingFormattingTagsAreIgnored")]
         [TestCase("<p>I <3 you</p>", "I <3 you", TestName = "LegacyRawLessThan")]
         [TestCase("<p>HP < 10 <strong>low</strong> now</p>", "HP < 10 <b>low</b> now", TestName = "LegacyRawLessThanBeforeTag")]
         [TestCase("<p>a &lt; b &amp;&amp; c &gt; d &quot;q&quot; &apos;s&apos;&nbsp;!</p>", "a < b && c > d \"q\" 's' !", TestName = "LegacyEntities")]
@@ -54,6 +56,8 @@ namespace Arcweave.Tests
         [TestCase("<pre><code>x = 1</code></pre><p>After</p>", Code + "x = 1</color>\nAfter", TestName = "TextMeshProCode")]
         [TestCase("<p>Hi <span class=\"mention\" data-id=\"1\">Hero</span></p>", "Hi Hero", TestName = "TextMeshProMention")]
         [TestCase("<p>Hi <span data-label=\"x<y\">Hero</span></p>", "Hi Hero", TestName = "TextMeshProLessThanInAttribute")]
+        [TestCase("<p><color=red>Danger</color> <size=40>Big</size> <o:p>Hi</o:p> <my-tag>Ok</my-tag><!-- note --></p>", "Danger Big Hi Ok", TestName = "TextMeshProUnsupportedTagsAndComments")]
+        [TestCase("<p><u/>x<s/>y</p>", "xy", TestName = "TextMeshProSelfClosingFormattingTagsAreIgnored")]
         [TestCase("<p>I <3 you</p>", "I <3 you", TestName = "TextMeshProRawLessThan")]
         [TestCase("<p>HP < 10 <strong>low</strong> now</p>", "HP < 10 <b>low</b> now", TestName = "TextMeshProRawLessThanBeforeTag")]
         [TestCase("<p>a &lt; b &gt; c</p>", "a <noparse><</noparse> b > c", TestName = "TextMeshProLessThanIsText")]
@@ -71,10 +75,12 @@ namespace Arcweave.Tests
             var project = new ProjectMaker(@"{ ""project"": {
                 ""name"": ""Show Less Than Test"",
                 ""startingElement"": ""start"",
-                ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start""], ""connections"": [] } },
+                ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start"", ""second""], ""connections"": [] } },
                 ""elements"": {
                     ""start"": { ""x"": 0, ""y"": 0, ""title"": ""Start"", ""theme"": ""default"", ""outputs"": [],
-                        ""content"": ""<p><pre><code>show(msg)</code></pre></p><p><pre><code>show(hp)</code></pre> <strong>low</strong> now</p>"" }
+                        ""content"": ""<pre><code>show(msg)</code></pre>"" },
+                    ""second"": { ""x"": 200, ""y"": 0, ""title"": ""Second"", ""theme"": ""default"", ""outputs"": [],
+                        ""content"": ""<pre><code>show(hp)</code></pre><p><strong>low</strong> now</p>"" }
                 },
                 ""branches"": {}, ""jumpers"": {}, ""conditions"": {}, ""connections"": {},
                 ""components"": {}, ""attributes"": {}, ""notes"": {}, ""assets"": {},
@@ -85,13 +91,20 @@ namespace Arcweave.Tests
             } }", null).MakeProject();
             project.Initialize();
 
+            var start = project.ElementWithId("start");
+            var second = project.ElementWithId("second");
+
             project.RichTextTarget = RichTextTarget.LegacyText;
-            project.StartingElement.RunContentScript();
-            Assert.That(project.StartingElement.RuntimeContent, Is.EqualTo("I <3 you\n\nHP < 10 <b>low</b> now"));
+            start.RunContentScript();
+            second.RunContentScript();
+            Assert.That(start.RuntimeContent, Is.EqualTo("I <3 you"));
+            Assert.That(second.RuntimeContent, Is.EqualTo("HP < 10 <b>low</b> now"));
 
             project.RichTextTarget = RichTextTarget.TextMeshPro;
-            project.StartingElement.RunContentScript();
-            Assert.That(project.StartingElement.RuntimeContent, Is.EqualTo("I <3 you\n\nHP < 10 <b>low</b> now"));
+            start.RunContentScript();
+            second.RunContentScript();
+            Assert.That(start.RuntimeContent, Is.EqualTo("I <3 you"));
+            Assert.That(second.RuntimeContent, Is.EqualTo("HP < 10 <b>low</b> now"));
         }
 
         [Test]
@@ -176,6 +189,36 @@ namespace Arcweave.Tests
         }
 
         [Test]
+        public void ConditionalAttributeReevaluatesAfterInitiallyEvaluatingToEmpty()
+        {
+            var project = new ProjectMaker(@"{ ""project"": {
+                ""name"": ""Conditional Attribute Test"",
+                ""startingElement"": ""start"",
+                ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start""], ""connections"": [] } },
+                ""elements"": {
+                    ""start"": { ""x"": 0, ""y"": 0, ""title"": ""Start"", ""theme"": ""default"", ""outputs"": [], ""attributes"": [""note""], ""content"": """" }
+                },
+                ""branches"": {}, ""jumpers"": {}, ""conditions"": {}, ""connections"": {},
+                ""components"": {}, ""notes"": {}, ""assets"": {},
+                ""variables"": { ""has-id"": { ""name"": ""has"", ""type"": ""boolean"", ""value"": false } },
+                ""attributes"": {
+                    ""note"": { ""name"": ""Note"", ""cType"": ""elements"", ""cId"": ""start"",
+                        ""value"": { ""type"": ""string"", ""data"": ""<pre><code>if has</code></pre><p><u>You have it</u></p><pre><code>endif</code></pre>"" } }
+                }
+            } }", null).MakeProject();
+            project.Initialize();
+
+            var attribute = project.StartingElement.Attributes.Single();
+            Assert.That(attribute.data, Is.EqualTo(""));
+
+            project.SetVariable("has", true);
+            Assert.That(attribute.data, Is.EqualTo("You have it"));
+
+            project.RichTextTarget = RichTextTarget.TextMeshPro;
+            Assert.That(attribute.data, Is.EqualTo("<u>You have it</u>"));
+        }
+
+        [Test]
         public void PreUpgradeCachedAttributeRegeneratesWithCurrentConverter()
         {
             var project = new ProjectMaker(@"{ ""project"": {
@@ -225,6 +268,30 @@ namespace Arcweave.Tests
 
             project.RichTextTarget = RichTextTarget.TextMeshPro;
             Assert.That(project.StartingElement.GetOptions().hasOptions, Is.False);
+        }
+
+        [Test]
+        public void SingleEscapedTagLabelKeepsHasOptionsTrueInBothModes()
+        {
+            var project = new ProjectMaker(@"{ ""project"": {
+                ""name"": ""Escaped Label Match Test"",
+                ""startingElement"": ""start"",
+                ""boards"": { ""main"": { ""name"": ""Main"", ""elements"": [""start"", ""end""], ""connections"": [""go""] } },
+                ""elements"": {
+                    ""start"": { ""x"": 0, ""y"": 0, ""title"": ""Start"", ""theme"": ""default"", ""outputs"": [""go""], ""content"": """" },
+                    ""end"": { ""x"": 200, ""y"": 0, ""title"": ""End"", ""theme"": ""default"", ""content"": """" }
+                },
+                ""branches"": {}, ""jumpers"": {}, ""conditions"": {},
+                ""connections"": { ""go"": { ""label"": ""<p>&lt;u&gt;End&lt;/u&gt;</p>"", ""sourceid"": ""start"", ""targetid"": ""end"", ""sourceType"": ""elements"", ""targetType"": ""elements"" } },
+                ""components"": {}, ""attributes"": {}, ""variables"": {}, ""notes"": {}, ""assets"": {}
+            } }", null).MakeProject();
+            project.Initialize();
+
+            project.RichTextTarget = RichTextTarget.LegacyText;
+            Assert.That(project.StartingElement.GetOptions().hasOptions, Is.True);
+
+            project.RichTextTarget = RichTextTarget.TextMeshPro;
+            Assert.That(project.StartingElement.GetOptions().hasOptions, Is.True);
         }
 
         [Test]
@@ -292,11 +359,12 @@ namespace Arcweave.Tests
                 yield return WaitUntil(() => importTask.IsCompleted);
                 importTask.GetAwaiter().GetResult();
 
-                // Read rich text attribute in TextMeshPro mode before saving.
+                // Read rich text attribute (with resetVisits) in TextMeshPro mode before saving.
+                asset.Project.Initialize();
                 Assert.That(asset.Project.StartingElement.Attributes.Single().data, Is.EqualTo("Note <u>under</u>"));
 
                 EditorUtility.SetDirty(asset);
-                AssetDatabase.SaveAssets();
+                AssetDatabase.SaveAssetIfDirty(asset);
 
                 // Cloning through Instantiate exercises deserialization and OnEnable().
                 var reloaded = Object.Instantiate(asset);
@@ -306,15 +374,22 @@ namespace Arcweave.Tests
                     Assert.That(reloaded.Project.RichTextTarget, Is.EqualTo(RichTextTarget.TextMeshPro));
                     Assert.That(reloaded.Project.StartingElement.Attributes.Single().data, Is.EqualTo("Note <u>under</u>"));
 
+                    // Switching target after deserialization reuses the serialized evaluated output without re-running resetVisits().
+                    reloaded.Project.StartingElement.Visits = 4;
+                    reloaded.RichTextTarget = RichTextTarget.LegacyText;
+                    Assert.That(reloaded.Project.StartingElement.Attributes.Single().data, Is.EqualTo("Note under"));
+                    Assert.That(reloaded.Project.StartingElement.Visits, Is.EqualTo(4));
+
                     // Inspector-style Undo triggers OnValidate(), which reapplies the restored target.
                     Undo.IncrementCurrentGroup();
                     Undo.RecordObject(reloaded, "Change Rich Text Target");
-                    reloaded.RichTextTarget = RichTextTarget.LegacyText;
-                    Assert.That(reloaded.Project.RichTextTarget, Is.EqualTo(RichTextTarget.LegacyText));
+                    reloaded.RichTextTarget = RichTextTarget.TextMeshPro;
+                    Undo.FlushUndoRecordObjects();
+                    Assert.That(reloaded.Project.RichTextTarget, Is.EqualTo(RichTextTarget.TextMeshPro));
 
                     Undo.PerformUndo();
-                    Assert.That(reloaded.RichTextTarget, Is.EqualTo(RichTextTarget.TextMeshPro));
-                    Assert.That(reloaded.Project.RichTextTarget, Is.EqualTo(RichTextTarget.TextMeshPro));
+                    Assert.That(reloaded.RichTextTarget, Is.EqualTo(RichTextTarget.LegacyText));
+                    Assert.That(reloaded.Project.RichTextTarget, Is.EqualTo(RichTextTarget.LegacyText));
                 }
                 finally
                 {
@@ -428,7 +503,7 @@ namespace Arcweave.Tests
                 ""connections"": {{ ""go"": {{ ""label"": ""{(string.IsNullOrEmpty(label) ? "" : "<p>" + label + "</p>")}"", ""sourceid"": ""start"", ""targetid"": ""end"", ""sourceType"": ""elements"", ""targetType"": ""elements"" }} }},
                 ""components"": {{ ""hero"": {{ ""name"": ""Hero"", ""attributes"": [""component-note""] }} }},
                 ""attributes"": {{
-                    ""note"": {{ ""name"": ""Note"", ""cType"": ""elements"", ""cId"": ""start"", ""value"": {{ ""type"": ""string"", ""data"": ""<p>Note <u>under</u></p>"" }} }},
+                    ""note"": {{ ""name"": ""Note"", ""cType"": ""elements"", ""cId"": ""start"", ""value"": {{ ""type"": ""string"", ""data"": ""<pre><code>resetVisits()</code></pre><p>Note <u>under</u></p>"" }} }},
                     ""board-note"": {{ ""name"": ""Board Note"", ""cType"": ""boards"", ""cId"": ""main"", ""value"": {{ ""type"": ""string"", ""data"": ""<p>Board <s>strike</s></p>"" }} }},
                     ""component-note"": {{ ""name"": ""Component Note"", ""cType"": ""components"", ""cId"": ""hero"", ""value"": {{ ""type"": ""string"", ""data"": ""<p>Hero <u>under</u></p>"" }} }}
                 }},

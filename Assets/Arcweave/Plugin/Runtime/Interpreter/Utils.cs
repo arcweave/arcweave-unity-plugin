@@ -17,11 +17,12 @@ namespace Arcweave.Interpreter
     {
         public static readonly string CODE_HEX_COLOR = "#27b7f5";
 
-        // Matches real HTML tags (including attributes with quoted values) without consuming literal '<' such as "I <3 you" or "HP < 10".
-        private static readonly Regex TagRegex = new Regex(@"</?[a-zA-Z][a-zA-Z0-9]*(?:\s+(?:""[^""]*""|'[^']*'|[^'""<>])*)?\s*/?>");
+        // Matches HTML comments and real tags (including attributes with quoted values, <o:p>, <my-tag>, and <color=red>)
+        // without consuming literal '<' followed by digits or spaces such as "I <3 you" or "HP < 10".
+        private static readonly Regex TagRegex = new Regex(@"<!--[\s\S]*?-->|</?[a-zA-Z](?:""[^""]*""|'[^']*'|[^'""<>])*>");
 
-        // Matches only the Unity rich text tags produced by CleanString.
-        private static readonly Regex UnityRichTextTagRegex = new Regex(@"</?(?:b|i|u|s|noparse|color(?:=[^>]*)?)>");
+        // Matches only underline and strikethrough tags added in TextMeshPro mode.
+        private static readonly Regex TextMeshProOnlyTagRegex = new Regex(@"</?[us]>");
 
         ///<summary>Converts Arcweave html to Unity rich text for legacy uGUI Text and IMGUI.</summary>
         public static string CleanString(string s) => CleanString(s, RichTextTarget.LegacyText);
@@ -43,19 +44,33 @@ namespace Arcweave.Interpreter
             return s;
         }
 
-        internal static string StripUnityRichTextTags(string s)
+        internal static string StripTextMeshProOnlyTags(string s)
         {
             if (string.IsNullOrEmpty(s))
             {
                 return s;
             }
 
-            return UnityRichTextTagRegex.Replace(s, string.Empty);
+            return TextMeshProOnlyTagRegex.Replace(s, string.Empty);
         }
 
         private static string ConvertTag(string tag, RichTextTarget target)
         {
-            var tagName = ExtractTagName(tag, out var isClosing);
+            if (tag.StartsWith("<!--"))
+            {
+                return string.Empty;
+            }
+
+            var tagName = ExtractTagName(tag, out var isClosing, out var isSelfClosing);
+            if (tagName == "br")
+            {
+                return isClosing ? string.Empty : "\n";
+            }
+            if (isSelfClosing)
+            {
+                return string.Empty;
+            }
+
             switch (tagName)
             {
                 case "strong":
@@ -66,8 +81,6 @@ namespace Arcweave.Interpreter
                     return isClosing ? "</i>" : "<i>";
                 case "p":
                     return isClosing ? "\n\n" : string.Empty;
-                case "br":
-                    return isClosing ? string.Empty : "\n";
                 case "code":
                     return isClosing ? "</color>\n" : string.Format("<color={0}>", CODE_HEX_COLOR);
             }
@@ -86,12 +99,13 @@ namespace Arcweave.Interpreter
             return string.Empty;
         }
 
-        private static string ExtractTagName(string tag, out bool isClosing)
+        private static string ExtractTagName(string tag, out bool isClosing, out bool isSelfClosing)
         {
             isClosing = tag.Length > 1 && tag[1] == '/';
+            isSelfClosing = !isClosing && tag.Length >= 2 && tag[tag.Length - 2] == '/';
             var start = isClosing ? 2 : 1;
             var end = start;
-            while (end < tag.Length && char.IsLetterOrDigit(tag[end]))
+            while (end < tag.Length && !char.IsWhiteSpace(tag[end]) && tag[end] != '/' && tag[end] != '>')
             {
                 end++;
             }

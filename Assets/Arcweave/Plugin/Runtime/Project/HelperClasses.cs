@@ -50,7 +50,10 @@ namespace Arcweave.Project
             {
                 var pathLabel = Paths[0].label;
                 var targetTitle = Paths[0].TargetElement.Title;
-                if (pathLabel == targetTitle || (!string.IsNullOrEmpty(pathLabel) && Utils.StripUnityRichTextTags(pathLabel) == targetTitle))
+                var comparableLabel = project.RichTextTarget == RichTextTarget.TextMeshPro
+                    ? Utils.StripTextMeshProOnlyTags(pathLabel)
+                    : pathLabel;
+                if (comparableLabel == targetTitle)
                 {
                     Paths[0].label = null;
                 }

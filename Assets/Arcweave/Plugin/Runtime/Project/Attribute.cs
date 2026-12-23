@@ -37,7 +37,8 @@ namespace Arcweave.Project
         // Assets saved before these fields existed load version 0 and recompute once with the current converter.
         [SerializeField] private RichTextTarget cachedRichTextTarget;
         [SerializeField] private int cachedRichTextVersion;
-        [System.NonSerialized] private string evaluatedRichTextOutput;
+        [SerializeField] private string evaluatedRichTextOutput;
+        [SerializeField] private bool hasEvaluatedRichTextOutput;
 
         [SerializeReference]
         private List<Component> data_componentList;
@@ -82,6 +83,7 @@ namespace Arcweave.Project
                 data_stringRichTextRaw = (string)_data;
                 data_stringRichText = null;
                 evaluatedRichTextOutput = null;
+                hasEvaluatedRichTextOutput = false;
                 cachedRichTextVersion = 0;
             }
             if ( type == IAttribute.DataType.ComponentList ) { data_componentList = (List<Component>)_data; }
@@ -95,24 +97,41 @@ namespace Arcweave.Project
         private string GetRichTextData()
         {
             var target = project != null ? project.RichTextTarget : RichTextTarget.LegacyText;
-            var cacheValid = !string.IsNullOrEmpty(data_stringRichText)
+            var isCacheValid = !string.IsNullOrEmpty(data_stringRichText)
                 && cachedRichTextVersion == CurrentRichTextCacheVersion
                 && cachedRichTextTarget == target;
-            if (cacheValid)
+            if (isCacheValid)
             {
                 return data_stringRichText;
             }
 
-            if (evaluatedRichTextOutput == null)
+            string rawOutput;
+            if (hasEvaluatedRichTextOutput)
+            {
+                rawOutput = evaluatedRichTextOutput;
+            }
+            else
             {
                 var interpreter = new AwInterpreter(project);
                 var output = interpreter.RunScript(data_stringRichTextRaw);
-                evaluatedRichTextOutput = output.Output ?? string.Empty;
+                rawOutput = output.Output ?? string.Empty;
             }
 
-            data_stringRichText = Utils.CleanString(evaluatedRichTextOutput, target);
+            data_stringRichText = Utils.CleanString(rawOutput, target);
             cachedRichTextTarget = target;
             cachedRichTextVersion = CurrentRichTextCacheVersion;
+            // Only keep the evaluated output when it produced non-empty text, so conditional attributes
+            // that first evaluate to empty re-evaluate on later reads once their conditions change.
+            if (!string.IsNullOrEmpty(data_stringRichText))
+            {
+                evaluatedRichTextOutput = rawOutput;
+                hasEvaluatedRichTextOutput = true;
+            }
+            else
+            {
+                evaluatedRichTextOutput = null;
+                hasEvaluatedRichTextOutput = false;
+            }
             return data_stringRichText;
         }
     }
