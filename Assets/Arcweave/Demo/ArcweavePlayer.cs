@@ -27,7 +27,7 @@ namespace Arcweave
         public delegate void OnWaitingInputNext(System.Action next);
         public delegate void OnProjectUpdated(Project.Project project);
 
-        [System.Obsolete("Use ArcweaveSaveHandler.SAVE_KEY instead.")]
+        [System.Obsolete("Each project now has its own save. Use the player's SaveKey instead.")]
         public const string SAVE_KEY = ArcweaveSaveHandler.SAVE_KEY;
 
         public Arcweave.ArcweaveProjectAsset aw;
@@ -69,6 +69,15 @@ namespace Arcweave
         [SerializeField, Tooltip("Optional save handler component to handle save/load events. If not assigned, save/load events will be logged with a warning.")]
         private ArcweaveSaveHandler saveHandler;
 
+        // The project whose old shared save was already checked by MoveLegacySaveIfOurs.
+        private Project.Project legacySaveCheckedFor;
+
+        /// <summary>
+        /// The key this player saves under, made from the SaveId of its project asset, so players of project assets
+        /// with different ids don't load or overwrite each other's saves.
+        /// </summary>
+        public string SaveKey => ArcweaveSaveHandler.SaveKeyFor(aw != null ? aw.SaveId : string.Empty);
+
         // The pending start, shared by overlapping calls so the project only starts once.
         // It is set before any start code runs, so event handlers calling PlayProject join it too.
         private TaskCompletionSource<bool> pendingStart;
@@ -100,7 +109,12 @@ namespace Arcweave
 
             InitializeProject();
 
-            if (!HasSaveHandler || !saveHandler.HasSave())
+            if (!HasSaveHandler)
+            {
+                return null;
+            }
+            MoveLegacySaveIfOurs();
+            if (!saveHandler.HasSave(SaveKey))
             {
                 return null;
             }
@@ -406,7 +420,8 @@ namespace Arcweave
                 visits = aw.Project.SaveVisits();
             }
 
-            if (saveHandler.HandleSaveRequest(id, variables, visits, writeToDiskNow))
+            MoveLegacySaveIfOurs();
+            if (saveHandler.HandleSaveRequest(SaveKey, id, variables, visits, writeToDiskNow))
             {
                 if (onSaved != null) onSaved();
             }
@@ -464,14 +479,15 @@ namespace Arcweave
                 return null;
             }
 
-            if (!saveHandler.HasSave())
+            MoveLegacySaveIfOurs();
+            if (!saveHandler.HasSave(SaveKey))
             {
                 Debug.Log("[ArcweavePlayer] Load request handler returned false - no saved data available");
                 return null;
             }
 
             string elementId, variables, visits;
-            if (!saveHandler.HandleLoadRequest(out elementId, out variables, out visits))
+            if (!saveHandler.HandleLoadRequest(SaveKey, out elementId, out variables, out visits))
             {
                 DiscardUnusableSave("saved state is incomplete");
                 return null;
@@ -530,7 +546,7 @@ namespace Arcweave
         private void DiscardUnusableSave(string reason)
         {
             Debug.LogError($"[ArcweavePlayer] The save could not be loaded and was deleted: {reason}");
-            saveHandler.ResetSave();
+            saveHandler.ResetSave(SaveKey);
             if (onSavesReset != null) onSavesReset();
         }
 
@@ -543,7 +559,8 @@ namespace Arcweave
         {
             if (HasSaveHandler)
             {
-                saveHandler.ResetSave();
+                ResetLegacySaveIfOurs();
+                saveHandler.ResetSave(SaveKey);
             }
 
             ClearPreEntryState();
@@ -576,8 +593,9 @@ namespace Arcweave
                 return false;
             }
 
-            var hadSave = saveHandler.HasSave();
-            saveHandler.ResetSave();
+            var hadSave = saveHandler.HasSave(SaveKey);
+            hadSave |= ResetLegacySaveIfOurs();
+            saveHandler.ResetSave(SaveKey);
             if (onSavesReset != null)
             {
                 onSavesReset();
@@ -590,10 +608,97 @@ namespace Arcweave
         {
             if (HasSaveHandler)
             {
-                return saveHandler.HasSave();
+                MoveLegacySaveIfOurs();
+                return saveHandler.HasSave(SaveKey);
             }
 
             return false;
+        }
+
+        // Who the save under the old shared key belongs to.
+        private enum LegacySaveOwner
+        {
+            NoSave,
+            ThisProject,
+            OtherProject,
+            // Incomplete (eg. made before visits were saved) or empty: no project can load it.
+            Unusable,
+            // This player's project isn't imported yet, so its elements can't be checked.
+            Unknown,
+        }
+
+        // Element ids are unique, so the old save belongs to the project that has its element.
+        private LegacySaveOwner FindLegacySaveOwner()
+        {
+            var legacyKey = ArcweaveSaveHandler.LegacySaveKey;
+            if (!saveHandler.HasAnySaveKey(legacyKey))
+            {
+                return LegacySaveOwner.NoSave;
+            }
+            if (!saveHandler.HasSave(legacyKey))
+            {
+                return LegacySaveOwner.Unusable;
+            }
+            if (aw == null || aw.Project == null || aw.Project.Boards == null)
+            {
+                return LegacySaveOwner.Unknown;
+            }
+
+            string elementId, variables, visits;
+            if (!saveHandler.HandleLoadRequest(legacyKey, out elementId, out variables, out visits))
+            {
+                return LegacySaveOwner.Unusable;
+            }
+            return aw.Project.ElementWithId(elementId) != null ? LegacySaveOwner.ThisProject : LegacySaveOwner.OtherProject;
+        }
+
+        /// <summary>
+        /// Saves made before each project had its own save are stored under the old shared key. If that save's
+        /// element is in this player's project, it is moved to this project's key, once, so it still loads. If this
+        /// project already has its own save, which is newer, or the old save is incomplete, the old save is deleted.
+        /// A save from another project is left for that project's player.
+        /// </summary>
+        private void MoveLegacySaveIfOurs()
+        {
+            if (aw == null || aw.Project == null || aw.Project.Boards == null || legacySaveCheckedFor == aw.Project)
+            {
+                return;
+            }
+            legacySaveCheckedFor = aw.Project;
+
+            var legacyKey = ArcweaveSaveHandler.LegacySaveKey;
+            switch (FindLegacySaveOwner())
+            {
+                case LegacySaveOwner.ThisProject:
+                    if (saveHandler.HasSave(SaveKey))
+                    {
+                        saveHandler.ResetSave(legacyKey);
+                    }
+                    else
+                    {
+                        saveHandler.MoveSave(legacyKey, SaveKey);
+                    }
+                    break;
+                case LegacySaveOwner.Unusable:
+                    saveHandler.ResetSave(legacyKey);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Resets also delete the save under the old shared key if it belongs to this project, so it can't be moved in
+        /// and resumed later, or if it is incomplete. While the project isn't imported (or no project is assigned), its
+        /// owner is unknown, so the save is kept: it may be another project's. Returns true if it was deleted.
+        /// </summary>
+        private bool ResetLegacySaveIfOurs()
+        {
+            var owner = FindLegacySaveOwner();
+            if (owner != LegacySaveOwner.ThisProject && owner != LegacySaveOwner.Unusable)
+            {
+                return false;
+            }
+            saveHandler.ResetSave(ArcweaveSaveHandler.LegacySaveKey);
+            return true;
         }
 #endregion
 

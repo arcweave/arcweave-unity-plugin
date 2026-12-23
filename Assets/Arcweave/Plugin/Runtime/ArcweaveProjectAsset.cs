@@ -49,6 +49,26 @@ namespace Arcweave
         [SerializeField, HideInInspector] internal string mediaFolderGuid = "";
         [SerializeField, HideInInspector] internal List<DownloadedMedia> downloadedMedia = new List<DownloadedMedia>();
 
+        [SerializeField, HideInInspector] internal string saveId = "";
+        // The asset the editor generated saveId for, or empty when the id was set by hand. A duplicated asset keeps the
+        // original's owner, so the editor gives it its own id, while an id typed or pasted from another asset is kept.
+        [SerializeField, HideInInspector] internal string saveIdOwner = "";
+
+        ///<summary>Identifies the saves of this project asset: ArcweavePlayer saves under a key made from it, so assets with
+        /// different ids don't share or overwrite each other's saves. In the editor an empty id is set to the asset's GUID,
+        /// and a duplicated asset gets its own GUID. Set the same id on several assets, eg. one per language of a project,
+        /// to share their saves: an id that is set is always kept, even if it is another asset's GUID. Returns the asset's
+        /// name while the id is empty, eg. for an asset created from code.</summary>
+        public string SaveId
+        {
+            get => string.IsNullOrEmpty(saveId) ? name : saveId;
+            set
+            {
+                saveId = value == null ? "" : value.Trim();
+                saveIdOwner = "";
+            }
+        }
+
         [field: SerializeField, HideInInspector]
         public Project.Project Project { get; private set; }
 
@@ -78,7 +98,8 @@ namespace Arcweave
                 await ImportProjectAsync();
             }
             catch ( Exception e ) {
-                Debug.LogError("Arcweave project import failed: " + e.Message);
+                // The whole exception (type, message, stack trace and inner exceptions) is logged, so the console shows where the import failed
+                Debug.LogError("Arcweave project import failed: " + e, this);
                 if ( onError != null ) { onError(e.Message); }
                 return;
             }

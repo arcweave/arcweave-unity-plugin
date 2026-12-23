@@ -56,6 +56,14 @@ Every test that imports from web uses `TemporaryUserSettings`, which points the 
 
 `Arcweave.Tests.StartingElementTests` imports projects whose `startingElement` is omitted, `null`, empty, the id of an element that is not in the project or whose record is `null`, or an element that is not on any imported board. They check that these import with a `null` `StartingElement` and a warning instead of throwing (a starting element that is not on an imported board is not made at all, so a missing cover asset on it doesn't fail the import), through `ProjectMaker` and through `ImportProject` from json (where `IsImported` stays false, since the project can't be played), and that `StartingElement` can be set to `null`.
 
+## Save Id tests
+
+`Arcweave.Tests.SaveIdTests` checks the Save Id the editor gives each project asset: an empty or cleared id is set to the asset's GUID, a duplicated asset gets its own id, an id typed or pasted from another asset is kept (also on duplicates and by `AssignAll()`), a duplicate whose original was deleted keeps its id while a copy of it gets its own, project assets in one file get different ids, an id saved without an owner is kept, `AssignAll()` saves the assets it changes, and an asset created from code uses its name.
+
+## Import error tests
+
+`Arcweave.Tests.ImportErrorTests` checks that a failed `ImportProject()` logs the exception's type and stack trace, not only its message.
+
 ## Legacy fixture
 
 `Editor/Fixtures/ProjectBeforeGlobalVariables.asset.txt` was serialized by Unity 6000.5.7f1 with the plugin at commit `97582c542cdc8ce25257f2a2f79932186e7b8d0a`, before `Project.Variables` was renamed. It contains:

@@ -23,18 +23,6 @@ namespace Arcweave
             // Add a header for the editor tools section
             EditorGUILayout.LabelField("Editor Tools", EditorStyles.boldLabel);
 
-            // Every ArcweaveSaveHandler uses the same PlayerPrefs keys, so with several players selected one reset
-            // clears the save for all of them. Prefer a player that has a handler assigned.
-            ArcweavePlayer player = (ArcweavePlayer)target;
-            foreach (var selected in targets)
-            {
-                if (((ArcweavePlayer)selected).HasSaveHandler)
-                {
-                    player = (ArcweavePlayer)selected;
-                    break;
-                }
-            }
-
             // In Play mode deleting the save alone would leave the running game in its old state, and with
             // AutoSaveAlways the next element would save that state again. So the running game restarts too.
             if (Application.isPlaying)
@@ -43,7 +31,7 @@ namespace Arcweave
                 {
                     if (EditorUtility.DisplayDialog(
                         "Reset Save and Restart",
-                        "This will delete all saved game data, reset the variables and visits, and restart the story from its starting element. This action cannot be undone.\n\nAre you sure you want to proceed?",
+                        "This will delete the saved game of each selected player, reset the variables and visits, and restart the story from its starting element. This action cannot be undone.\n\nAre you sure you want to proceed?",
                         "Yes, Reset and Restart",
                         "Cancel"))
                     {
@@ -55,26 +43,26 @@ namespace Arcweave
             {
                 if (EditorUtility.DisplayDialog(
                     "Reset Save File",
-                    "This will delete the saved game: the element to resume from, the variables and the visit counts.\n\nAre you sure you want to proceed?",
+                    "This will delete the saved game of each selected player: the element to resume from, the variables and the visit counts.\n\nAre you sure you want to proceed?",
                     "Yes, Reset Save",
                     "Cancel"))
                 {
-                    ResetSaveFile(player);
+                    ResetSaveFiles();
                 }
             }
 
             // Add help box with information
             EditorGUILayout.Space(5);
             EditorGUILayout.HelpBox(
-                "Reset Save File: Clears all saved game data stored in PlayerPrefs. " +
+                "Reset Save File: Clears the saved game of each selected player's project, stored in PlayerPrefs. " +
                 "This includes the current element ID, all variable states and visit counts. " +
                 "Use this to start fresh or clear test data. In Play mode it also restarts the story from a clean state.",
                 MessageType.Info);
         }
 
         /// <summary>
-        /// Play mode: deletes the save and restarts every selected player from a clean state. Every save handler
-        /// uses the same PlayerPrefs keys, so a player left running could save its old state again.
+        /// Play mode: deletes the save and restarts every selected player from a clean state. Players of the same
+        /// project share a save, so a player left running could save its old state again.
         /// </summary>
         private void ResetSaveAndRestart()
         {
@@ -101,23 +89,47 @@ namespace Arcweave
             }
         }
 
-        private void ResetSaveFile(ArcweavePlayer player)
+        /// <summary>
+        /// Edit mode: deletes the save of every selected player. Each project has its own save, so players of
+        /// different projects are reset one by one.
+        /// </summary>
+        private void ResetSaveFiles()
         {
-            if (!player.HasSaveHandler)
+            bool anyHandler = false;
+            int resetCount = 0;
+            foreach (var selected in targets)
+            {
+                var selectedPlayer = (ArcweavePlayer)selected;
+                if (!selectedPlayer.HasSaveHandler)
+                {
+                    continue;
+                }
+
+                anyHandler = true;
+                // A project asset duplicated without being selected still has the original's save id until it
+                // gets its own, and would delete the original project's save.
+                ArcweaveSaveIds.AssignAndSave(selectedPlayer.aw);
+                if (selectedPlayer.ResetSave())
+                {
+                    resetCount++;
+                }
+            }
+
+            if (!anyHandler)
             {
                 EditorUtility.DisplayDialog(
                     "Missing Save Handler",
-                    "Cannot reset saved data because no ArcweaveSaveHandler is assigned to this player.",
+                    "Cannot reset saved data because no ArcweaveSaveHandler is assigned to the selected player.",
                     "OK");
                 return;
             }
 
-            if (player.ResetSave())
+            if (resetCount > 0)
             {
-                Debug.Log("Save file reset successfully. All saved game data has been cleared.");
+                Debug.Log($"Save file reset successfully. {resetCount} saved game(s) cleared.");
                 EditorUtility.DisplayDialog(
                     "Save File Reset",
-                    "Save file has been reset successfully.\n\nAll saved game data has been cleared from PlayerPrefs.",
+                    $"Save file has been reset successfully.\n\n{resetCount} saved game(s) cleared from PlayerPrefs.",
                     "OK");
             }
             else
