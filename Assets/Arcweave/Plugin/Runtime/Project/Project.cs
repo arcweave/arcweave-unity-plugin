@@ -29,6 +29,12 @@ namespace Arcweave.Project
 
         [UnityEngine.SerializeField] private string _startingElementId;
         [System.NonSerialized] private Element _startingElement;
+        // Asset ids referenced by covers or audio whose entries were missing from "assets" during import.
+        // Kept so an incomplete web re-import does not delete previously downloaded files for those ids.
+        [System.NonSerialized] internal HashSet<string> MissingMediaAssetIds;
+        // True when a referenced board, element or component record was missing during import,
+        // so its media references could not be discovered and unused-media cleanup should be skipped.
+        [System.NonSerialized] internal bool HasMissingMediaOwners;
 
         ///<summary>The element the story starts from, or null if the project has none.</summary>
         public Element StartingElement {
@@ -104,7 +110,8 @@ namespace Arcweave.Project
             foreach ( var board in Boards ) {
                 board.InitializeInProject(this);
                 foreach ( var node in board.Nodes ) {
-                    node.InitializeInProject(this);
+                    // Projects imported before missing ids were skipped can contain null nodes
+                    node?.InitializeInProject(this);
                 }
             }
 

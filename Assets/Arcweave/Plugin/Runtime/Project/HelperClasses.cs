@@ -33,6 +33,10 @@ namespace Arcweave.Project
             var validPaths = new List<Path>();
             foreach ( var output in element.Outputs )
             {
+                if (output == null)
+                {
+                    continue;
+                }
                 try
                 {
                     var path = output.ResolvePath(new Path());
