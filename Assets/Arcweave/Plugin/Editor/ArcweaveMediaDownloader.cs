@@ -146,6 +146,16 @@ namespace Arcweave
                     keptGuids[id] = previousGuid;
                 }
             }
+            if (project.MissingMediaAssetIds != null)
+            {
+                foreach (var id in project.MissingMediaAssetIds)
+                {
+                    if (previousGuids.TryGetValue(id, out var previousGuid))
+                    {
+                        keptGuids[id] = previousGuid;
+                    }
+                }
+            }
 
             var folder = string.IsNullOrEmpty(projectAsset.mediaFolderGuid) ? null : AssetDatabase.GUIDToAssetPath(projectAsset.mediaFolderGuid);
             if ( string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder) ) {

@@ -37,8 +37,11 @@ namespace Arcweave.Project
         }
 
         public Path ResolvePath(Path p) {
-            // A connection whose target was not found in the project leads nowhere
-            if ( Target == null ) { return Path.Invalid; }
+            // A connection whose target was not found in the project leads nowhere.
+            if (Target == null)
+            {
+                return Path.Invalid;
+            }
             p.AppendConnection(this);
             RunLabelScript();
             if (RuntimeLabel != null)

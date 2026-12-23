@@ -268,7 +268,7 @@ namespace Arcweave
                     {
                         GUI.color = NODE_BASE_COLOR;
                         GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                        GUI.color = COLOR_THEMES[e.ColorTheme];
+                        GUI.color = GetThemeColor(e.ColorTheme);
                         GUI.DrawTexture(titleRect, Texture2D.whiteTexture);
                         GUI.color = Color.white;
                         GUI.Label(titleRect, title, _contentStyle);
@@ -293,6 +293,10 @@ namespace Arcweave
                     var b = node as Branch;
                     string content = string.Empty;
                     for ( var i = 0; i < b.Conditions.Count; i++ ) {
+                        if (b.Conditions[i] == null)
+                        {
+                            continue;
+                        }
                         var script = b.Conditions[i].Script;
                         script = string.IsNullOrEmpty(script) ? "..." : Interpreter.Utils.CleanString(script);
                         if ( i == 0 ) {
@@ -314,7 +318,7 @@ namespace Arcweave
                     {
                         GUI.color = NODE_BASE_COLOR;
                         GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                        GUI.color = COLOR_THEMES[b.colorTheme];
+                        GUI.color = GetThemeColor(b.colorTheme);
                         GUI.DrawTexture(new Rect(rect.x, rect.y, 10, rect.height), Texture2D.whiteTexture);
                         for ( var i = 1; i < b.Conditions.Count; i++ ) {
                             var sep = new Rect(rect.x, rect.y + 0 + ( ( rect.height / b.Conditions.Count ) * i ), rect.width, 1);
@@ -357,7 +361,7 @@ namespace Arcweave
                 rect.yMax = Mathf.CeilToInt(rect.yMax / GRID_SIZE) * GRID_SIZE;
                 delayDraw += () =>
                 {
-                    GUI.color = COLOR_THEMES[note.ColorTheme];
+                    GUI.color = GetThemeColor(note.ColorTheme);
                     GUI.DrawTexture(rect, Texture2D.whiteTexture);
                     GUI.color = Color.white;
                     GUI.Label(rect, content, _contentStyle);
@@ -368,32 +372,86 @@ namespace Arcweave
 
             foreach ( var node in project.Boards[_currentBoardIndex].Nodes ) {
 
+                if (node == null)
+                {
+                    continue;
+                }
+
                 if ( node is Element ) {
 
                     var rect = _nodeRects[node.Id];
                     var e = node as Element;
-                    foreach ( var connection in e.Outputs ) {
-                        DrawConnection(connection, rect, _nodeRects[connection.Target.Id]);
-                    }
+                    DrawElementConnections(e, rect);
                 }
 
                 if ( node is Branch ) {
 
                     var rect = _nodeRects[node.Id];
                     var b = node as Branch;
-                    for ( var i = 0; i < b.Conditions.Count; i++ ) {
-                        var connection = b.Conditions[i].Output;
-                        var x = rect.xMax;
-                        var y = rect.y + 15 + ( ( rect.height / b.Conditions.Count ) * i );
-                        DrawCircle(new Vector2(x, y), connection.isValid);
-                        if ( connection.isValid ) {
-                            DrawConnection(connection, new Rect(x, y, 0, 0), _nodeRects[connection.Target.Id], Vector2.right);
-                        }
-                    }
+                    DrawBranchConnections(b, rect);
                 }
             }
 
             if ( delayDraw != null ) { delayDraw(); }
+        }
+
+        private void DrawElementConnections(Element element, Rect sourceRect)
+        {
+            if (element.Outputs == null)
+            {
+                return;
+            }
+            foreach (var connection in element.Outputs)
+            {
+                if (TryGetConnectionTargetRect(connection, _nodeRects, out var targetRect))
+                {
+                    DrawConnection(connection, sourceRect, targetRect);
+                }
+            }
+        }
+
+        private void DrawBranchConnections(Branch branch, Rect sourceRect)
+        {
+            if (branch.Conditions == null || branch.Conditions.Count == 0)
+            {
+                return;
+            }
+            for (var i = 0; i < branch.Conditions.Count; i++)
+            {
+                var condition = branch.Conditions[i];
+                if (condition == null)
+                {
+                    continue;
+                }
+                var connection = condition.Output;
+                var x = sourceRect.xMax;
+                var y = sourceRect.y + 15 + ((sourceRect.height / branch.Conditions.Count) * i);
+                var hasTarget = TryGetConnectionTargetRect(connection, _nodeRects, out var targetRect);
+                DrawCircle(new Vector2(x, y), hasTarget);
+                if (hasTarget)
+                {
+                    DrawConnection(connection, new Rect(x, y, 0, 0), targetRect, Vector2.right);
+                }
+            }
+        }
+
+        internal static bool TryGetConnectionTargetRect(Connection connection, Dictionary<string, Rect> nodeRects, out Rect targetRect)
+        {
+            targetRect = default;
+            if (connection == null || !connection.isValid || connection.Target == null || string.IsNullOrEmpty(connection.Target.Id))
+            {
+                return false;
+            }
+            return nodeRects != null && nodeRects.TryGetValue(connection.Target.Id, out targetRect);
+        }
+
+        internal static Color GetThemeColor(string theme)
+        {
+            if (!string.IsNullOrEmpty(theme) && COLOR_THEMES.TryGetValue(theme, out var color))
+            {
+                return color;
+            }
+            return COLOR_THEMES["default"];
         }
 
         ///----------------------------------------------------------------------------------------------

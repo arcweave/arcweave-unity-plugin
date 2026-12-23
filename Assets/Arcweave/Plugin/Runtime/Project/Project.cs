@@ -29,6 +29,9 @@ namespace Arcweave.Project
 
         [UnityEngine.SerializeField] private string _startingElementId;
         [System.NonSerialized] private Element _startingElement;
+        // Asset ids referenced by covers or audio whose entries were missing from "assets" during import.
+        // Kept so an incomplete web re-import does not delete previously downloaded files for those ids.
+        [System.NonSerialized] internal HashSet<string> MissingMediaAssetIds;
 
         ///<summary>The element the story starts from, or null if the project has none.</summary>
         public Element StartingElement {
