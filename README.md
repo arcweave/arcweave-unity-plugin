@@ -162,7 +162,7 @@ Arcweave's rich text is converted to Unity rich text tags. **Rich Text Target** 
 | **Legacy Text (uGUI Text, IMGUI)** (default) | uGUI `Text`, as in the demo, and IMGUI | `<b>`, `<i>` | Shown as plain text |
 | **TextMeshPro / UI Toolkit** | TextMeshPro and UI Toolkit | `<b>`, `<i>` | `<u>`, `<s>` |
 
-It applies to `Element.RuntimeContent`, `Connection.RuntimeLabel`, `Path.text` and rich text `Attribute.data`. You don't need to import the project again after changing it. From code, set `aw.RichTextTarget = RichTextTarget.TextMeshPro` (in `Arcweave.Interpreter`). The Project Viewer always uses legacy text.
+It applies to `Element.RuntimeContent`, `Connection.RuntimeLabel`, `Path.text` and rich text `Attribute.data`. You don't need to import the project again after changing it; already-evaluated `RuntimeContent` and `RuntimeLabel` update the next time `RunContentScript()` or `RunLabelScript()` runs, and rich text `Attribute.data` updates on its next read. From code, set `aw.RichTextTarget = RichTextTarget.TextMeshPro` (in `Arcweave.Interpreter`). The Project Viewer always uses legacy text.
 
 With **TextMeshPro / UI Toolkit**, a `<` typed in Arcweave is wrapped in `<noparse>` so it is shown as text, eg. a writer typing `<u>` sees `<u>`, not underlined text. Legacy Text has no way to escape `<`, so text the writer types that looks like a supported tag, such as `<b>`, is still applied.
 

@@ -46,8 +46,12 @@ namespace Arcweave.Project
             Paths = validPaths.Count > 0 ? validPaths : null;
 
             //NOTE: Trick to keep the aw player behaviour same in regards to single outputs
-            if ( Paths != null && Paths.Count == 1 ) {
-                if (Paths[0].label == Paths[0].TargetElement.Title ) {
+            if (Paths != null && Paths.Count == 1)
+            {
+                var pathLabel = Paths[0].label;
+                var targetTitle = Paths[0].TargetElement.Title;
+                if (pathLabel == targetTitle || (!string.IsNullOrEmpty(pathLabel) && Utils.StripUnityRichTextTags(pathLabel) == targetTitle))
+                {
                     Paths[0].label = null;
                 }
             }

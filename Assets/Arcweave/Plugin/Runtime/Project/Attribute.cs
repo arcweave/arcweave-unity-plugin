@@ -29,10 +29,15 @@ namespace Arcweave.Project
         [SerializeField]
         private string data_string;
 
+        private const int CurrentRichTextCacheVersion = 1;
+
         [SerializeField] private string data_stringRichTextRaw;
         [SerializeField] private string data_stringRichText;
-        // The rich text target data_stringRichText was converted for. Assets saved before it existed load the default, legacy text.
-        [SerializeField] private RichTextTarget data_stringRichTextTarget;
+        // The rich text target and converter version data_stringRichText was built for.
+        // Assets saved before these fields existed load version 0 and recompute once with the current converter.
+        [SerializeField] private RichTextTarget cachedRichTextTarget;
+        [SerializeField] private int cachedRichTextVersion;
+        [System.NonSerialized] private string evaluatedRichTextOutput;
 
         [SerializeReference]
         private List<Component> data_componentList;
@@ -53,16 +58,7 @@ namespace Arcweave.Project
 
                 if (Type == IAttribute.DataType.StringRichText)
                 {
-                    var target = project != null ? project.RichTextTarget : RichTextTarget.LegacyText;
-                    if (string.IsNullOrEmpty(data_stringRichText) || data_stringRichTextTarget != target)
-                    {
-                        var i = new AwInterpreter(project);
-                        var output = i.RunScript(data_stringRichTextRaw);
-                        data_stringRichText = Utils.CleanString(output.Output, target);
-                        data_stringRichTextTarget = target;
-                    }
-
-                    return data_stringRichText;
+                    return GetRichTextData();
                 }
                 if ( Type == IAttribute.DataType.ComponentList ) { return data_componentList; }
                 if ( Type == IAttribute.DataType.Boolean ) { return data_boolean; }
@@ -85,6 +81,8 @@ namespace Arcweave.Project
             {
                 data_stringRichTextRaw = (string)_data;
                 data_stringRichText = null;
+                evaluatedRichTextOutput = null;
+                cachedRichTextVersion = 0;
             }
             if ( type == IAttribute.DataType.ComponentList ) { data_componentList = (List<Component>)_data; }
             if ( type == IAttribute.DataType.Boolean ) { data_boolean = (bool)_data; }
@@ -92,6 +90,30 @@ namespace Arcweave.Project
             if ( type == IAttribute.DataType.Float ) { data_float = (double)_data; }
             this.containerType = containerType;
             this.containerId = containerId;
+        }
+
+        private string GetRichTextData()
+        {
+            var target = project != null ? project.RichTextTarget : RichTextTarget.LegacyText;
+            var cacheValid = !string.IsNullOrEmpty(data_stringRichText)
+                && cachedRichTextVersion == CurrentRichTextCacheVersion
+                && cachedRichTextTarget == target;
+            if (cacheValid)
+            {
+                return data_stringRichText;
+            }
+
+            if (evaluatedRichTextOutput == null)
+            {
+                var interpreter = new AwInterpreter(project);
+                var output = interpreter.RunScript(data_stringRichTextRaw);
+                evaluatedRichTextOutput = output.Output ?? string.Empty;
+            }
+
+            data_stringRichText = Utils.CleanString(evaluatedRichTextOutput, target);
+            cachedRichTextTarget = target;
+            cachedRichTextVersion = CurrentRichTextCacheVersion;
+            return data_stringRichText;
         }
     }
 }
