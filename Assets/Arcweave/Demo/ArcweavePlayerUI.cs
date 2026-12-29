@@ -144,6 +144,8 @@ namespace Arcweave
         void OnProjectStart(Project.Project p)
         {
             ClearTempButtons();
+            // The start may have moved a save made by an earlier version to this project's key, after OnEnable checked it
+            RefreshSaveButtons();
         }
 
         void OnElementEnter(Element e)

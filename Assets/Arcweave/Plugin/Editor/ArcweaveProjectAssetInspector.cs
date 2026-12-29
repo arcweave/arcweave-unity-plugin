@@ -45,6 +45,26 @@ namespace Arcweave
         private void OnEnable()
         {
             foldoutKeyPrefix = "Arcweave.ProjectAssetInspector." + AssetDatabase.GetAssetPath(target) + ".";
+            ArcweaveSaveIds.Assign(aw);
+        }
+
+        private const string SaveIdTooltip = "ArcweavePlayer saves this project under a key made from this id, so projects with different ids keep separate saves. " +
+            "It is set to the asset's GUID, and a duplicated asset gets its own. Type or paste the same id in several assets, eg. one per language of a project, to share their saves. " +
+            "Changing it leaves the saves made with the previous id behind.";
+
+        void DrawSaveId()
+        {
+            EditorGUI.BeginChangeCheck();
+            var saveId = EditorGUILayout.DelayedTextField(new GUIContent("Save Id", SaveIdTooltip), aw.saveId);
+            // Confirming the field without changing it keeps a generated id generated
+            if ( EditorGUI.EndChangeCheck() && saveId.Trim() != aw.saveId )
+            {
+                Undo.RecordObject(aw, "Change Save Id");
+                aw.SaveId = saveId;
+                // An empty id gets the asset's GUID again
+                ArcweaveSaveIds.Assign(aw);
+                EditorUtility.SetDirty(aw);
+            }
         }
 
         // Boards and components that have variables, found once per project instead of on every repaint.
@@ -180,6 +200,8 @@ namespace Arcweave
                     if ( EditorGUI.EndChangeCheck() ) { EditorUtility.SetDirty(aw); }
                 }
             }
+
+            DrawSaveId();
 
             GUIContent richTextContent = new GUIContent("Rich Text Target", "The text component that shows the project's text. Legacy Text keeps bold and italic. TextMeshPro / UI Toolkit also keeps underline and strikethrough, which Legacy Text and IMGUI would show as tags.");
             var richTextTarget = (Interpreter.RichTextTarget)EditorGUILayout.Popup(richTextContent, (int)aw.RichTextTarget, RichTextTargetNames);
