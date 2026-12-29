@@ -69,6 +69,9 @@ namespace Arcweave
         [SerializeField, Tooltip("Optional save handler component to handle save/load events. If not assigned, save/load events will be logged with a warning.")]
         private ArcweaveSaveHandler saveHandler;
 
+        // False for a project that was never imported: Unity loads it as an empty project, not a null one.
+        private bool HasProjectContent => aw != null && aw.Project != null && aw.Project.Boards != null && aw.Project.Boards.Count > 0;
+
         // The project whose old shared save was already checked by MoveLegacySaveIfOurs.
         private Project.Project legacySaveCheckedFor;
         // The project asset that was reset before its project was imported, when the owner of the old shared save was
@@ -440,9 +443,8 @@ namespace Arcweave
         public bool RequestLoad()
         {
             Debug.Log("[ArcweavePlayer] RequestLoad() called");
-            // Unity loads an asset that was never imported with an empty project, not a null one. No element could be found
-            // in it, and the save would be deleted as unusable.
-            if (aw == null || aw.Project == null || aw.Project.Boards == null || aw.Project.Boards.Count == 0)
+            // The saved element can't be found before the import, and the save would be deleted as unusable.
+            if (!HasProjectContent)
             {
                 return false;
             }
@@ -654,8 +656,7 @@ namespace Arcweave
             {
                 return LegacySaveOwner.Unusable;
             }
-            // Not a null check: Unity loads an asset that was never imported with an empty project, not a null one.
-            if (aw == null || !aw.IsImported)
+            if (!HasProjectContent)
             {
                 return LegacySaveOwner.Unknown;
             }
@@ -670,7 +671,7 @@ namespace Arcweave
         /// </summary>
         private void MoveLegacySaveIfOurs()
         {
-            if (aw == null || !aw.IsImported || legacySaveCheckedFor == aw.Project)
+            if (!HasProjectContent || legacySaveCheckedFor == aw.Project)
             {
                 return;
             }
