@@ -58,7 +58,7 @@ Every test that imports from web uses `TemporaryUserSettings`, which points the 
 
 ## Save Id tests
 
-`Arcweave.Tests.SaveIdTests` checks the Save Id the editor gives each project asset: an empty or cleared id is set to the asset's GUID, a duplicated asset gets its own id, an id typed or pasted from another asset is kept (also on duplicates and by `AssignAll()`), a duplicate whose original was deleted keeps its id while a copy of it gets its own, project assets in one file get different ids, an id saved without an owner is kept, `AssignAll()` saves the assets it changes, an id that was set without saving the asset is saved by `AssignAndSave()`, and an asset created from code uses its name.
+`Arcweave.Tests.SaveIdTests` checks the Save Id the editor gives each project asset: an empty or cleared id is set to the asset's GUID, a duplicated asset gets its own id, an id typed or pasted from another asset is kept (also on duplicates and by `AssignAll()`), a duplicate whose original was deleted keeps its id while a copy of it gets its own, project assets in one file get different ids, an id saved without an owner is kept, `AssignAll()` saves the assets it changes, an id that was set without saving the asset is saved by `AssignAndSave()`, ids are only set on assets under `Assets/`, and an asset created from code uses its name.
 
 ## Import error tests
 

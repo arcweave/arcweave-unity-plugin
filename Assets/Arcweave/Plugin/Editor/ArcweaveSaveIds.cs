@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 
+using System;
+using System.Globalization;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
@@ -15,8 +17,7 @@ namespace Arcweave
     [InitializeOnLoad]
     public class ArcweaveSaveIds : IPreprocessBuildWithReport
     {
-        // Project assets in packages are read-only, so their ids can't be saved.
-        private static readonly string[] SearchFolders = { "Assets" };
+        private const string AssetsFolder = "Assets";
 
         static ArcweaveSaveIds()
         {
@@ -41,7 +42,13 @@ namespace Arcweave
         ///<summary>Sets the save id of every project asset under Assets that needs one, and saves the assets with unsaved changes.</summary>
         internal static void AssignAll()
         {
-            foreach ( var path in AssetDatabase.FindAssets("t:ArcweaveProjectAsset", SearchFolders).Select(AssetDatabase.GUIDToAssetPath).Distinct() )
+            AssignAll(AssetsFolder);
+        }
+
+        ///<summary>Does the same as <see cref="AssignAll()"/> for the project assets under the given folder only.</summary>
+        internal static void AssignAll(string folder)
+        {
+            foreach ( var path in AssetDatabase.FindAssets("t:ArcweaveProjectAsset", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).Distinct() )
             {
                 foreach ( var asset in AssetDatabase.LoadAllAssetsAtPath(path).OfType<ArcweaveProjectAsset>() )
                 {
@@ -55,7 +62,7 @@ namespace Arcweave
         /// use the old one on disk. Returns true if the id changed now.</summary>
         public static bool AssignAndSave(ArcweaveProjectAsset asset)
         {
-            if ( asset == null || !EditorUtility.IsPersistent(asset) )
+            if ( asset == null || !CanSaveIdAt(AssetDatabase.GetAssetPath(asset)) )
             {
                 return false;
             }
@@ -67,10 +74,10 @@ namespace Arcweave
         ///<summary>Sets the asset's save id to its own id (its GUID) if the save id is empty, or was generated for another
         /// asset that still exists, which means this asset is a duplicate. An id set by hand is kept, and so is the id of a
         /// duplicate whose original was deleted, so the saves made with it still load. Marks the asset dirty and returns
-        /// true if anything changed. Does nothing for an asset that isn't saved in the project.</summary>
+        /// true if anything changed. Does nothing for an asset that isn't saved under Assets.</summary>
         internal static bool Assign(ArcweaveProjectAsset asset)
         {
-            if ( asset == null )
+            if ( asset == null || !CanSaveIdAt(AssetDatabase.GetAssetPath(asset)) )
             {
                 return false;
             }
@@ -101,6 +108,13 @@ namespace Arcweave
             return true;
         }
 
+        ///<summary>True for the path of an asset under Assets. Project assets in packages are read-only, so an id set on them
+        /// could not be saved.</summary>
+        internal static bool CanSaveIdAt(string path)
+        {
+            return path != null && path.StartsWith(AssetsFolder + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
         // The id was generated for another project asset, which still exists.
         private static bool IsDuplicate(ArcweaveProjectAsset asset)
         {
@@ -126,7 +140,7 @@ namespace Arcweave
             {
                 return "";
             }
-            return AssetDatabase.IsMainAsset(asset) ? guid : guid + "." + localId;
+            return AssetDatabase.IsMainAsset(asset) ? guid : guid + "." + localId.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

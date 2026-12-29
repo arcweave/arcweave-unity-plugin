@@ -86,7 +86,7 @@ namespace Arcweave.Tests
             other.SaveId = asset.SaveId;
 
             Assert.That(ArcweaveSaveIds.Assign(other), Is.False);
-            ArcweaveSaveIds.AssignAll();
+            ArcweaveSaveIds.AssignAll(temporaryFolder);
             Assert.That(other.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
             Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
         }
@@ -133,7 +133,7 @@ namespace Arcweave.Tests
             AssetDatabase.CopyAsset(assetPath, copyPath);
             var copy = AssetDatabase.LoadAssetAtPath<ArcweaveProjectAsset>(copyPath);
 
-            ArcweaveSaveIds.AssignAll();
+            ArcweaveSaveIds.AssignAll(temporaryFolder);
 
             Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
             Assert.That(copy.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(copyPath)));
@@ -168,6 +168,16 @@ namespace Arcweave.Tests
             Assert.That(ArcweaveSaveIds.AssignAndSave(null), Is.False);
         }
 
+        [TestCase("Assets/Project.asset", true)]
+        [TestCase("Packages/com.example.story/Project.asset", false)]
+        [TestCase("AssetsOfAPackage/Project.asset", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        public void IdsAreOnlySetUnderAssets(string path, bool expected)
+        {
+            Assert.That(ArcweaveSaveIds.CanSaveIdAt(path), Is.EqualTo(expected));
+        }
+
         private void AssertIsSavedWithId(string saveId)
         {
             Assert.That(EditorUtility.IsDirty(asset), Is.False);
@@ -180,9 +190,10 @@ namespace Arcweave.Tests
             var subAsset = ScriptableObject.CreateInstance<ArcweaveProjectAsset>();
             subAsset.name = "Sub";
             AssetDatabase.AddObjectToAsset(subAsset, asset);
-            AssetDatabase.SaveAssets();
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
 
-            ArcweaveSaveIds.AssignAll();
+            ArcweaveSaveIds.AssignAll(temporaryFolder);
 
             Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
             Assert.That(subAsset.SaveId, Does.StartWith(AssetDatabase.AssetPathToGUID(assetPath) + "."));
