@@ -43,7 +43,7 @@ namespace Arcweave
         // inspector) the new one is not initialized yet, so it is initialized again.
         private Project.Project initializedProject;
         private bool IsInitialized => initializedProject != null && initializedProject == aw?.Project;
-        // The project asset this player started last, or null after a reset. PlayProject() restarts it from a clean state,
+        // The project asset this player last entered an element of, or null after a reset. PlayProject() restarts it from a clean state,
         // while any other asset assigned to aw gets a first start, which resumes its save. It is the asset and not its
         // Project, so a re-imported asset is still restarted.
         private ArcweaveProjectAsset startedAsset;
@@ -167,7 +167,8 @@ namespace Arcweave
         }
 
         /// <summary>
-        /// Play the Arcweave project from the beginning, importing it first if needed. Use PlayProjectAsync to await it.
+        /// Starts the project in aw, importing it first if needed and resuming its save if there is one. If it is the
+        /// project that ran last, restarts it from the beginning instead. Use PlayProjectAsync to await it.
         /// </summary>
         public async void PlayProject()
         {
@@ -182,7 +183,8 @@ namespace Arcweave
         }
 
         /// <summary>
-        /// Play the Arcweave project from the beginning, importing it first if needed.
+        /// Starts the project in aw, importing it first if needed and resuming its save if there is one. If it is the
+        /// project that ran last, restarts it from the beginning instead.
         /// Calls made while a start is still pending return that same pending start.
         /// </summary>
         public Task PlayProjectAsync()
@@ -315,6 +317,12 @@ namespace Arcweave
 
             // Directly driven demos may enter elements without calling PlayProject first.
             startedAsset = aw;
+            // Then the project initialized before is no longer the one being played: it is initialized again, and its save
+            // restored, when it is started again.
+            if (!IsInitialized)
+            {
+                initializedProject = null;
+            }
             currentElement = element;
 
             // Keep the state from before this entry (variables and visits, taken at the same moment): that is what a
@@ -574,6 +582,8 @@ namespace Arcweave
 
             ClearPreEntryState();
             startedAsset = null;
+            // Without a project in aw, the one initialized before must be initialized again when it is started again.
+            initializedProject = null;
             // Nothing is playing after a reset: the element on screen no longer matches the state, so it can't be
             // saved (CanSave is false) until the project is started again.
             currentElement = null;
