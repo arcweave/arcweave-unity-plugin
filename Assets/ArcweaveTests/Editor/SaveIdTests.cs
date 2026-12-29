@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -137,6 +138,40 @@ namespace Arcweave.Tests
             Assert.That(asset.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(assetPath)));
             Assert.That(copy.SaveId, Is.EqualTo(AssetDatabase.AssetPathToGUID(copyPath)));
             Assert.That(EditorUtility.IsDirty(copy), Is.False, "The changed asset is saved");
+        }
+
+        [Test]
+        public void GeneratedIdThatWasNotSavedIsSaved()
+        {
+            // The inspector sets the id without saving the asset, so it is already set when a build starts
+            ArcweaveSaveIds.Assign(asset);
+
+            Assert.That(ArcweaveSaveIds.AssignAndSave(asset), Is.False, "The id was already set");
+
+            AssertIsSavedWithId(AssetDatabase.AssetPathToGUID(assetPath));
+        }
+
+        [Test]
+        public void TypedIdThatWasNotSavedIsSaved()
+        {
+            asset.SaveId = "my-story";
+            EditorUtility.SetDirty(asset);
+
+            Assert.That(ArcweaveSaveIds.AssignAndSave(asset), Is.False, "A typed id is kept");
+
+            AssertIsSavedWithId("my-story");
+        }
+
+        [Test]
+        public void AssignAndSaveIgnoresAMissingAsset()
+        {
+            Assert.That(ArcweaveSaveIds.AssignAndSave(null), Is.False);
+        }
+
+        private void AssertIsSavedWithId(string saveId)
+        {
+            Assert.That(EditorUtility.IsDirty(asset), Is.False);
+            Assert.That(File.ReadAllText(assetPath), Does.Contain("saveId: " + saveId));
         }
 
         [Test]

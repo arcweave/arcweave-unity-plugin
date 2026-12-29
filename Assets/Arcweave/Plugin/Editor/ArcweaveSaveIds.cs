@@ -38,7 +38,7 @@ namespace Arcweave
             }
         }
 
-        ///<summary>Sets the save id of every project asset under Assets that needs one, and saves the assets that changed.</summary>
+        ///<summary>Sets the save id of every project asset under Assets that needs one, and saves the assets with unsaved changes.</summary>
         internal static void AssignAll()
         {
             foreach ( var path in AssetDatabase.FindAssets("t:ArcweaveProjectAsset", SearchFolders).Select(AssetDatabase.GUIDToAssetPath).Distinct() )
@@ -50,15 +50,18 @@ namespace Arcweave
             }
         }
 
-        ///<summary>Sets the asset's save id if it needs one, as <see cref="Assign"/> does, and saves the asset if the id changed.</summary>
+        ///<summary>Sets the asset's save id if it needs one, as <see cref="Assign"/> does, and saves the asset if it has
+        /// unsaved changes. The id may have been set earlier without being saved, eg. by the inspector, and a build would then
+        /// use the old one on disk. Returns true if the id changed now.</summary>
         public static bool AssignAndSave(ArcweaveProjectAsset asset)
         {
-            if ( !Assign(asset) )
+            if ( asset == null || !EditorUtility.IsPersistent(asset) )
             {
                 return false;
             }
+            bool hasChanged = Assign(asset);
             AssetDatabase.SaveAssetIfDirty(asset);
-            return true;
+            return hasChanged;
         }
 
         ///<summary>Sets the asset's save id to its own id (its GUID) if the save id is empty, or was generated for another
