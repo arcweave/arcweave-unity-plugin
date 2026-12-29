@@ -71,6 +71,9 @@ namespace Arcweave
 
         // The project whose old shared save was already checked by MoveLegacySaveIfOurs.
         private Project.Project legacySaveCheckedFor;
+        // The project asset that was reset before its project was imported, when the owner of the old shared save was
+        // still unknown. Once it is imported, MoveLegacySaveIfOurs deletes that save instead of moving it, if it is ours.
+        private ArcweaveProjectAsset legacyDiscardPendingFor;
 
         /// <summary>
         /// The key this player saves under, made from the SaveId of its project asset, so players of project assets
@@ -639,7 +642,8 @@ namespace Arcweave
             {
                 return LegacySaveOwner.Unusable;
             }
-            if (aw == null || aw.Project == null || aw.Project.Boards == null)
+            // Not a null check: Unity loads an asset that was never imported with an empty project, not a null one.
+            if (aw == null || !aw.IsImported)
             {
                 return LegacySaveOwner.Unknown;
             }
@@ -655,22 +659,29 @@ namespace Arcweave
         /// <summary>
         /// Saves made before each project had its own save are stored under the old shared key. If that save's
         /// element is in this player's project, it is moved to this project's key, once, so it still loads. If this
-        /// project already has its own save, which is newer, or the old save is incomplete, the old save is deleted.
+        /// project already has its own save, which is newer, or was reset before it was imported, or the old save is
+        /// incomplete, the old save is deleted.
         /// A save from another project is left for that project's player.
         /// </summary>
         private void MoveLegacySaveIfOurs()
         {
-            if (aw == null || aw.Project == null || aw.Project.Boards == null || legacySaveCheckedFor == aw.Project)
+            if (aw == null || !aw.IsImported || legacySaveCheckedFor == aw.Project)
             {
                 return;
             }
             legacySaveCheckedFor = aw.Project;
 
+            bool discard = legacyDiscardPendingFor == aw;
+            if (discard)
+            {
+                legacyDiscardPendingFor = null;
+            }
+
             var legacyKey = ArcweaveSaveHandler.LegacySaveKey;
             switch (FindLegacySaveOwner())
             {
                 case LegacySaveOwner.ThisProject:
-                    if (saveHandler.HasSave(SaveKey))
+                    if (discard || saveHandler.HasSave(SaveKey))
                     {
                         saveHandler.ResetSave(legacyKey);
                     }
@@ -688,11 +699,16 @@ namespace Arcweave
         /// <summary>
         /// Resets also delete the save under the old shared key if it belongs to this project, so it can't be moved in
         /// and resumed later, or if it is incomplete. While the project isn't imported (or no project is assigned), its
-        /// owner is unknown, so the save is kept: it may be another project's. Returns true if it was deleted.
+        /// owner is unknown, so the save is kept: it may be another project's. The reset is remembered, and
+        /// MoveLegacySaveIfOurs deletes the save after the import if it is ours. Returns true if it was deleted now.
         /// </summary>
         private bool ResetLegacySaveIfOurs()
         {
             var owner = FindLegacySaveOwner();
+            if (owner == LegacySaveOwner.Unknown && aw != null)
+            {
+                legacyDiscardPendingFor = aw;
+            }
             if (owner != LegacySaveOwner.ThisProject && owner != LegacySaveOwner.Unusable)
             {
                 return false;
