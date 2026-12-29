@@ -671,8 +671,8 @@ namespace Arcweave
             }
             legacySaveCheckedFor = aw.Project;
 
-            bool discard = legacyDiscardPendingFor == aw;
-            if (discard)
+            bool shouldDiscard = legacyDiscardPendingFor == aw;
+            if (shouldDiscard)
             {
                 legacyDiscardPendingFor = null;
             }
@@ -681,7 +681,7 @@ namespace Arcweave
             switch (FindLegacySaveOwner())
             {
                 case LegacySaveOwner.ThisProject:
-                    if (discard || saveHandler.HasSave(SaveKey))
+                    if (shouldDiscard || saveHandler.HasSave(SaveKey))
                     {
                         saveHandler.ResetSave(legacyKey);
                     }
