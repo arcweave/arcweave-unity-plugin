@@ -12,8 +12,8 @@ namespace Arcweave
 {
     ///<summary>Gives every project asset its own save id: the asset's GUID, set when the id is empty, and again when the asset
     /// was duplicated (its generated id belongs to another asset). An id set by hand is always kept, even if it is another
-    /// asset's GUID, so several assets can share one save. Ids are set before entering Play mode and before a build, so a
-    /// build never falls back to the asset name.</summary>
+    /// asset's GUID, so several assets can share one save. Ids are set before entering Play mode and before a player
+    /// build, so the build doesn't fall back to the asset name for the project assets under Assets.</summary>
     [InitializeOnLoad]
     public class ArcweaveSaveIds : IPreprocessBuildWithReport
     {

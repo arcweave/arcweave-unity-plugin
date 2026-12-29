@@ -95,7 +95,7 @@ namespace Arcweave
         /// </summary>
         private void ResetSaveFiles()
         {
-            bool anyHandler = false;
+            bool hasAnyHandler = false;
             int resetCount = 0;
             foreach (var selected in targets)
             {
@@ -105,7 +105,7 @@ namespace Arcweave
                     continue;
                 }
 
-                anyHandler = true;
+                hasAnyHandler = true;
                 // A project asset duplicated without being selected still has the original's save id until it
                 // gets its own, and would delete the original project's save.
                 ArcweaveSaveIds.AssignAndSave(selectedPlayer.aw);
@@ -115,7 +115,7 @@ namespace Arcweave
                 }
             }
 
-            if (!anyHandler)
+            if (!hasAnyHandler)
             {
                 EditorUtility.DisplayDialog(
                     "Missing Save Handler",

@@ -232,7 +232,8 @@ public class ArcweaveSaveHandler : MonoBehaviour
         {
             return false;
         }
-        if (string.Equals(fromSaveKey, toSaveKey, System.StringComparison.Ordinal))
+        // A null key and an empty one store the save in the same place
+        if (string.Equals(fromSaveKey ?? "", toSaveKey ?? "", System.StringComparison.Ordinal))
         {
             return true;
         }

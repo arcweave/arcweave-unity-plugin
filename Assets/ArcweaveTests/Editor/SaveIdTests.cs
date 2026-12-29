@@ -181,7 +181,9 @@ namespace Arcweave.Tests
         private void AssertIsSavedWithId(string saveId)
         {
             Assert.That(EditorUtility.IsDirty(asset), Is.False);
-            Assert.That(File.ReadAllText(assetPath), Does.Contain("saveId: " + saveId));
+            var savedText = File.ReadAllText(assetPath);
+            Assume.That(savedText, Does.StartWith("%YAML"), "The asset must be saved as text for this test to be meaningful.");
+            Assert.That(savedText, Does.Contain("saveId: " + saveId));
         }
 
         [Test]

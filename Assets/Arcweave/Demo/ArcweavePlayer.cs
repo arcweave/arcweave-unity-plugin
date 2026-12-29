@@ -440,7 +440,9 @@ namespace Arcweave
         public bool RequestLoad()
         {
             Debug.Log("[ArcweavePlayer] RequestLoad() called");
-            if (aw == null || aw.Project == null)
+            // Unity loads an asset that was never imported with an empty project, not a null one. No element could be found
+            // in it, and the save would be deleted as unusable.
+            if (aw == null || aw.Project == null || aw.Project.Boards == null || aw.Project.Boards.Count == 0)
             {
                 return false;
             }
@@ -607,6 +609,10 @@ namespace Arcweave
             return hadSave;
         }
 
+        /// <summary>
+        /// Returns true if this player's project has a save. A save made by an earlier version, under the key shared by
+        /// every project, is only found once the project is imported, because its owner can't be known before.
+        /// </summary>
         public bool HasSave()
         {
             if (HasSaveHandler)
@@ -694,7 +700,7 @@ namespace Arcweave
         /// <summary>
         /// Resets also delete the save under the old shared key if it belongs to this project, so it can't be moved in
         /// and resumed later, or if it is incomplete. While the project isn't imported (or no project is assigned), its
-        /// owner is unknown, so the save is kept: it may be another project's. The reset is remembered, and
+        /// owner is unknown, so the save is kept: it may be another project's. This player remembers the reset, and
         /// MoveLegacySaveIfOurs deletes the save after the import if it is ours. Returns true if a save of this
         /// project was deleted now, not for an incomplete one.
         /// </summary>

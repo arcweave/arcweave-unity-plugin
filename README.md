@@ -746,7 +746,7 @@ Event-driven narrative player (demo helper class).
 | `bool RequestLoad()` | Restores the saved variables and visits and navigates to the saved element, returns true if successful |
 | `void ResetVariables()` | Resets all project variables to their default values and clears saved state |
 | `bool ResetSave()` | Clears saved data without resetting the in-memory project; returns true if a complete save existed |
-| `bool HasSave()` | Returns true if a save file exists |
+| `bool HasSave()` | Returns true if the project has a save. A save made by an earlier version is only found once the project is imported |
 | `string SaveKey` | The key the player saves under: `ArcweaveSaveHandler.SaveKeyFor()` with the `SaveId` of its project asset |
 
 For compatibility, the obsolete `ArcweavePlayer.Save()`, `Load()`, and `SAVE_KEY` remain available. Use `RequestSave()`, `RequestLoad()`, and `SaveKey` in new code. Saving and loading require an assigned save handler.
@@ -763,7 +763,7 @@ For compatibility, the obsolete `ArcweavePlayer.Save()`, `Load()`, and `SAVE_KEY
 | `bool HasSave(string saveKey)` | Returns true if a complete save is stored under `saveKey` |
 | `bool MoveSave(string fromSaveKey, string toSaveKey)` | Moves a save to another key, replacing any save there. Returns false and changes nothing if the save can't be loaded: it must be complete, with an element and variables |
 
-The methods without a `saveKey` parameter (`HandleSaveRequest(elementId, ...)`, `HandleLoadRequest(out ...)`, `ResetSave()` and `HasSave()`) and `ArcweaveSaveHandler.SAVE_KEY` are obsolete. They use the old key shared by every project, which `ArcweavePlayer` no longer saves under, so they don't see or clear its saves. Use the player's `RequestSave()`, `RequestLoad()`, `HasSave()` and `ResetSave()` instead: they also move a save made by an earlier version to the project's key first, which the methods with a `saveKey` parameter don't.
+The methods without a `saveKey` parameter (`HandleSaveRequest(elementId, ...)`, `HandleLoadRequest(out ...)`, `ResetSave()` and `HasSave()`) and `ArcweaveSaveHandler.SAVE_KEY` are obsolete. They use the old key shared by every project, which `ArcweavePlayer` no longer saves under, so they don't see or clear its saves. Use the player's `RequestSave()`, `RequestLoad()`, `HasSave()` and `ResetSave()` instead: the first three also move a save made by an earlier version to the project's key first, and `ResetSave()` also deletes it if it belongs to the project or is incomplete. The methods with a `saveKey` parameter don't.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -772,7 +772,7 @@ The methods without a `saveKey` parameter (`HandleSaveRequest(elementId, ...)`, 
 ### Saving and loading
 
 - Each project asset has its own save, under a key made from its **Save Id** (`ArcweaveProjectAsset.SaveId`), so players of different projects don't load or overwrite each other's saves, even when they share a save handler. The Save Id is shown in the project asset's inspector. The editor sets it to the asset's GUID, so renaming or moving the asset keeps its save, and a duplicated asset gets its own id. Type the same id in several project assets, or paste one asset's Save Id into the others, to share their save, for example one asset per language of a project. An id you set is kept. Changing the id leaves the saves made with the previous one behind. An asset created from code, with `ScriptableObject.CreateInstance`, or inside a package, has no id until you set one, and uses its name.
-- Saves made by earlier versions are stored under one key shared by every project. The first time a player looks for its save, it moves that save to its own key if the saved element is in its project. A save from another project is left for that project's player.
+- Saves made by earlier versions are stored under one key shared by every project. The first time a player looks for its save after its project is imported, it moves that save to its own key if the saved element is in its project, or deletes it if the project already has its own save. A save from another project is left for that project's player. If several project assets contain the same elements, for example one per language, give them the same Save Id before you release the update: otherwise the first one that is played takes the old save.
 - A save stores the current element, and the variables and visit counts as they were **when that element was entered** (before its visit was counted and its content script ran). Loading restores them and enters the element again, so the visit count and the script replay exactly as the first time and the same dialogue is shown.
 - Variables and visits changed by your own code while an element is on screen are not part of a save made at that point.
 - If `aw.Project` is replaced while the player exists (`ImportProjectAsync()`, Import in the inspector), the player initializes the new project the next time it starts.
