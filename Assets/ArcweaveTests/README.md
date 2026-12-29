@@ -44,6 +44,10 @@ Every test that imports from web uses `TemporaryUserSettings`, which points the 
 
 `Arcweave.Tests.OmittedListsTests` imports a project whose empty lists are omitted, as Arcweave exports them (for example, an ending element has no `outputs`), or `null`. They cover element outputs, components and attributes; board jumpers, notes and attributes; component attributes; component-list attribute data; and branch else-if and else conditions, through `ProjectMaker` and through `ImportProject` from json.
 
+## Incomplete project tests
+
+`Arcweave.Tests.IncompleteProjectTests` imports projects with `null` values, missing optional top-level collections, wrong scalar types, and ids of items that are not in the project, as when an export leaves out some boards. They check that invalid JSON envelopes still fail import and keep the previous project, that missing references are skipped with a warning reported once per missing item, that empty and root folders are still skipped, that connections and jumpers to items that are not on an imported board lead nowhere, that runtime null guards and Project Viewer helpers tolerate detached targets and missing themes, that incomplete web re-imports preserve previously downloaded media, and that the remaining paths of the story still resolve. A missing starting element is covered by the starting element tests below.
+
 ## Audio numbers tests
 
 `Arcweave.Tests.AudioNumbersTests` imports a project whose starting element plays one audio asset. Arcweave exports may write the audio `delay` as a string (for example, `"delay": "1200"` in The Castle template). They cover delays and volumes written as integers (including zero, negative and large ones), decimals, numeric strings read regardless of the current culture, `null` or omitted, and values that are not numbers, which are reported and replaced by the default (a delay of `0` and a volume of `1`) instead of failing the import.

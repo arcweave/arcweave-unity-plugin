@@ -146,6 +146,26 @@ namespace Arcweave
                     keptGuids[id] = previousGuid;
                 }
             }
+            if (project.MissingMediaAssetIds != null)
+            {
+                foreach (var id in project.MissingMediaAssetIds)
+                {
+                    if (previousGuids.TryGetValue(id, out var previousGuid))
+                    {
+                        keptGuids[id] = previousGuid;
+                    }
+                }
+            }
+            if (project.HasMissingMediaOwners)
+            {
+                foreach (var entry in previousGuids)
+                {
+                    if (!downloads.ContainsKey(entry.Key) && !keptGuids.ContainsKey(entry.Key))
+                    {
+                        keptGuids[entry.Key] = entry.Value;
+                    }
+                }
+            }
 
             var folder = string.IsNullOrEmpty(projectAsset.mediaFolderGuid) ? null : AssetDatabase.GUIDToAssetPath(projectAsset.mediaFolderGuid);
             if ( string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder) ) {
