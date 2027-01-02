@@ -182,8 +182,8 @@ namespace Arcweave
         }
 
         void OnProjectFinish(Project.Project p) {
-            // PlayProject() restarts from a clean state without clearing the save (in AutoSaveAlways the first
-            // element's autosave overwrites it); RestartProject() would also delete it.
+            // PlayProject() restarts the project that ran from a clean state without clearing the save (in AutoSaveAlways
+            // the first element's autosave overwrites it); RestartProject() would also delete it.
             MakeButton(restartButtonText, player.PlayProject);
         }
 
